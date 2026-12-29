@@ -4,10 +4,20 @@ import JSZip from "jszip";
 
 import html2canvas from "html2canvas-pro";
 
+const CARD_WIDTH_MM = 63;
+const CARD_HEIGHT_MM = 88;
+const GRID_COLS = 3;
+const GRID_ROWS = 3;
+const GRID_GAP_MM = 3;
+
 export async function exportDeckToPdf(
   deckTitle: string,
   cardNodes: HTMLElement[],
 ) {
+  if (cardNodes.length === 0) {
+    throw new Error("Tidak ada kartu untuk diekspor.");
+  }
+
   try {
     const pdf = new jsPDF({
       orientation: "portrait",
@@ -18,19 +28,15 @@ export async function exportDeckToPdf(
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
 
-    const margin = 1;
+    const gridWidth =
+      GRID_COLS * CARD_WIDTH_MM + (GRID_COLS - 1) * GRID_GAP_MM;
+    const gridHeight =
+      GRID_ROWS * CARD_HEIGHT_MM + (GRID_ROWS - 1) * GRID_GAP_MM;
 
-    const cols = 3;
-    const rows = 3;
+    const startX = (pageWidth - gridWidth) / 2;
+    const startY = (pageHeight - gridHeight) / 2;
 
-    const usableWidth = pageWidth - margin * 1;
-    const usableHeight = pageHeight - margin * 1;
-
-    const cellWidth = usableWidth / cols;
-    const cellHeight = usableHeight / rows;
-
-    const cardWidth = cellWidth - 1;
-    const cardHeight = cellHeight - 1;
+    const cardsPerPage = GRID_COLS * GRID_ROWS;
 
     for (let i = 0; i < cardNodes.length; i++) {
       const node = cardNodes[i];
@@ -45,24 +51,31 @@ export async function exportDeckToPdf(
         windowHeight: node.scrollHeight,
       });
 
-      const col = i % cols;
-      const row = Math.floor(i / cols) % rows;
+      const col = i % GRID_COLS;
+      const row = Math.floor(i / GRID_COLS) % GRID_ROWS;
 
-      if (i > 0 && i % 9 === 0) {
+      if (i > 0 && i % cardsPerPage === 0) {
         pdf.addPage();
       }
 
-      const x = margin + col * cellWidth + 1;
-      const y = margin + row * cellHeight + 1;
+      const x = startX + col * (CARD_WIDTH_MM + GRID_GAP_MM);
+      const y = startY + row * (CARD_HEIGHT_MM + GRID_GAP_MM);
 
       pdf.addImage(
         canvas.toDataURL("image/png"),
         "PNG",
         x,
         y,
-        cardWidth,
-        cardHeight,
+        CARD_WIDTH_MM,
+        CARD_HEIGHT_MM,
       );
+
+      // Garis potong halus di sekeliling kartu.
+      pdf.setDrawColor(180, 180, 180);
+      pdf.setLineWidth(0.2);
+      pdf.setLineDashPattern([1.5, 1.5], 0);
+      pdf.rect(x, y, CARD_WIDTH_MM, CARD_HEIGHT_MM);
+      pdf.setLineDashPattern([], 0);
     }
 
     pdf.save(`${deckTitle || "deck"}.pdf`);
@@ -77,36 +90,50 @@ export async function exportDeckToZip(
   deckTitle: string,
   cardNodes: HTMLElement[],
 ) {
-  const zip = new JSZip();
-
-  for (let i = 0; i < cardNodes.length; i++) {
-    const node = cardNodes[i];
-
-    const canvas = await html2canvas(node, {
-      scale: 3,
-      useCORS: true,
-      backgroundColor: null,
-    });
-
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/png"),
-    );
-
-    if (!blob) continue;
-
-    const fileName = `${String(i + 1).padStart(2, "0")}-kartu.png`;
-
-    zip.file(fileName, blob);
+  if (cardNodes.length === 0) {
+    throw new Error("Tidak ada kartu untuk diekspor.");
   }
 
-  const zipBlob = await zip.generateAsync({ type: "blob" });
+  try {
+    const zip = new JSZip();
 
-  const url = URL.createObjectURL(zipBlob);
-  const link = document.createElement("a");
+    for (let i = 0; i < cardNodes.length; i++) {
+      const node = cardNodes[i];
 
-  link.href = url;
-  link.download = `${deckTitle || "deck"}.zip`;
-  link.click();
+      const canvas = await html2canvas(node, {
+        scale: 3,
+        useCORS: true,
+        backgroundColor: null,
+      });
 
-  URL.revokeObjectURL(url);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/png"),
+      );
+
+      if (!blob) continue;
+
+      const fileName = `${String(i + 1).padStart(2, "0")}-kartu.png`;
+
+      zip.file(fileName, blob);
+    }
+
+    const zipBlob = await zip.generateAsync({ type: "blob" });
+
+    const url = URL.createObjectURL(zipBlob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `${deckTitle || "deck"}.zip`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    window.setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  } catch (error) {
+    console.error("Gagal export ZIP:", error);
+
+    throw error;
+  }
 }

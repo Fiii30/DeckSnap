@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 type DownloadModalProps = {
   phase: "confirm" | "ready";
   deckCount: number;
@@ -17,6 +21,24 @@ export default function DownloadModal({
   onExportPdf,
   onExportZip,
 }: DownloadModalProps) {
+  const [exportingType, setExportingType] = useState<"pdf" | "zip" | null>(
+    null,
+  );
+
+  async function handleExport(type: "pdf" | "zip") {
+    if (exportingType) return;
+
+    setExportingType(type);
+    try {
+      if (type === "pdf") {
+        await onExportPdf();
+      } else {
+        await onExportZip();
+      }
+    } finally {
+      setExportingType(null);
+    }
+  }
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
       <div className="w-full max-w-md rounded-t-3xl border border-surface-muted bg-surface p-5 shadow-card-strong sm:rounded-2xl">
@@ -96,30 +118,38 @@ export default function DownloadModal({
             <div className="my-4 space-y-2">
               <button
                 type="button"
-                onClick={onExportPdf}
-                className="flex w-full items-center justify-between rounded-xl border border-surface-muted bg-surface-card p-3.5 text-left shadow-button transition-all hover:border-primary"
+                disabled={exportingType !== null}
+                onClick={() => handleExport("pdf")}
+                className="flex w-full items-center justify-between rounded-xl border border-surface-muted bg-surface-card p-3.5 text-left shadow-button transition-all hover:border-primary disabled:cursor-wait disabled:opacity-60"
               >
                 <span>
                   <span className="block text-xs font-bold text-ink">
-                    PDF Siap Cetak (A4 300 DPI)
+                    {exportingType === "pdf"
+                      ? "Menyiapkan PDF..."
+                      : "PDF Siap Cetak (A4 300 DPI)"}
                   </span>
 
                   <span className="text-xs text-ink-soft">
-                    6 kartu per lembar + garis potong halus
+                    9 kartu per lembar (63×88 mm) + garis potong halus
                   </span>
                 </span>
 
-                <span className="text-ink-muted">⬇</span>
+                <span className="text-ink-muted">
+                  {exportingType === "pdf" ? "…" : "⬇"}
+                </span>
               </button>
 
               <button
                 type="button"
-                onClick={onExportZip}
-                className="flex w-full items-center justify-between rounded-xl border border-surface-muted bg-surface-card p-3.5 text-left shadow-button transition-all hover:border-primary"
+                disabled={exportingType !== null}
+                onClick={() => handleExport("zip")}
+                className="flex w-full items-center justify-between rounded-xl border border-surface-muted bg-surface-card p-3.5 text-left shadow-button transition-all hover:border-primary disabled:cursor-wait disabled:opacity-60"
               >
                 <span>
                   <span className="block text-xs font-bold text-ink">
-                    Gambar Kartu (ZIP HD)
+                    {exportingType === "zip"
+                      ? "Menyiapkan ZIP..."
+                      : "Gambar Kartu (ZIP HD)"}
                   </span>
 
                   <span className="text-xs text-ink-soft">
@@ -127,7 +157,9 @@ export default function DownloadModal({
                   </span>
                 </span>
 
-                <span className="text-ink-muted">⬇</span>
+                <span className="text-ink-muted">
+                  {exportingType === "zip" ? "…" : "⬇"}
+                </span>
               </button>
             </div>
 
