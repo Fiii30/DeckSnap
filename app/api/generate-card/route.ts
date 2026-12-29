@@ -1,5 +1,20 @@
 import { NextResponse } from "next/server";
 
+type CardRarity = "COMMON" | "RARE" | "SUPER RARE" | "ULTRA RARE";
+
+function normalizeRarity(value: unknown): CardRarity {
+  if (typeof value !== "string") return "COMMON";
+
+  const cleaned = value.toUpperCase().replace(/[_-]+/g, " ").trim();
+
+  if (cleaned === "SUPERRARE" || cleaned === "SUPER RARE") return "SUPER RARE";
+  if (cleaned === "ULTRARARE" || cleaned === "ULTRA RARE") return "ULTRA RARE";
+  if (cleaned === "RARE") return "RARE";
+  if (cleaned === "COMMON") return "COMMON";
+
+  return "COMMON";
+}
+
 const SYSTEM_PROMPT = `
 Kamu adalah pembuat teks kartu game TCG.
 Lihat gambar yang dikirim, lalu buat teks kartu yang sesuai dengan isi gambar.
@@ -9,15 +24,15 @@ Balas HANYA dengan JSON valid, tanpa penjelasan lain, dengan format:
   "name": "nama karakter singkat dan keren atau konyol",
   "skillTitle": "judul skill singkat",
   "skillDescription": "deskripsi skill 1-2 kalimat sesuai gambar",
-  "tier": "Common | Rare | SuperRare"
+  "rarity": "COMMON | RARE | SUPER RARE | ULTRA RARE"
 }
 
 Aturan:
 - Nama maksimal 15 karakter.
 - skillTitle maksimal 15 karakter.
 - skillDescription maksimal 65 karakter.
-- tier WAJIB salah satu dari: "Common", "Rare", "SuperRare".
-- Pilih tier secara acak namun masuk akal (Common paling sering, SuperRare paling jarang).
+- rarity WAJIB salah satu dari: "COMMON", "RARE", "SUPER RARE", "ULTRA RARE".
+- Pilih rarity secara acak namun masuk akal (COMMON paling sering, ULTRA RARE paling jarang).
 - Bahasa Indonesia.
 - Sesuaikan tema dengan gambar.
 `;
@@ -169,7 +184,16 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json(parsed);
+    return NextResponse.json({
+      name: typeof parsed.name === "string" ? parsed.name.trim() : "",
+      skillTitle:
+        typeof parsed.skillTitle === "string" ? parsed.skillTitle.trim() : "",
+      skillDescription:
+        typeof parsed.skillDescription === "string"
+          ? parsed.skillDescription.trim()
+          : "",
+      rarity: normalizeRarity(parsed.rarity ?? parsed.tier),
+    });
   } catch (error) {
     console.error("Gagal generate kartu:", error);
 

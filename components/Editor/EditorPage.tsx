@@ -298,10 +298,11 @@ export default function EditorPage() {
           currentCard.id === targetCard.id
             ? {
                 ...currentCard,
-                name: result.name,
-                skillTitle: result.skillTitle,
-                skillDescription: result.skillDescription,
-                tier: result.tier,
+                name: result.name || currentCard.name,
+                skillTitle: result.skillTitle || currentCard.skillTitle,
+                skillDescription:
+                  result.skillDescription || currentCard.skillDescription,
+                rarity: result.rarity || currentCard.rarity,
               }
             : currentCard,
         ),
