@@ -229,7 +229,7 @@ export default function EditorPage() {
     );
   }
 
-  function handleSaveDraft(status: "draft" | "selesai" = "draft") {
+  function handleSaveDraft(status: "draft" | "selesai" = "draft"): boolean {
     const id = currentDraftId || `deck-${crypto.randomUUID()}`;
 
     // Simpan hasil edit untuk seluruh kartu di dalam deck.
@@ -248,7 +248,13 @@ export default function EditorPage() {
       updatedAt: new Date().toISOString(),
     };
 
-    saveDraft(draft);
+    const saved = saveDraft(draft);
+
+    if (!saved) {
+      showToast("Penyimpanan browser penuh. Hapus draft lama lalu coba lagi.");
+      return false;
+    }
+
     setCurrentDraftId(id);
     window.dispatchEvent(new Event("storage"));
     showToast(
@@ -256,6 +262,7 @@ export default function EditorPage() {
         ? "Deck selesai disimpan"
         : "Draft deck berhasil disimpan",
     );
+    return true;
   }
 
   function selectCard(index: number) {
@@ -457,7 +464,9 @@ export default function EditorPage() {
   }
 
   function handleFinishAndDownload() {
-    handleSaveDraft("selesai");
+    if (!handleSaveDraft("selesai")) {
+      return;
+    }
 
     setDownloadPhase("confirm");
     setIsDownloadOpen(true);
@@ -643,9 +652,10 @@ export default function EditorPage() {
           <div className="mx-auto flex max-w-md flex-col gap-2">
             <button
               type="button"
-              onClick={async () => {
-                handleSaveDraft();
-                router.push("/");
+              onClick={() => {
+                if (handleSaveDraft()) {
+                  router.push("/");
+                }
               }}
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-surface-muted bg-surface-card py-3 text-sm font-bold text-ink shadow-button transition-all active:scale-[0.99]"
             >

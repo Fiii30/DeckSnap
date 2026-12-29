@@ -37,16 +37,26 @@ export function getDrafts(): DeckDraft[] {
     return [];
   }
 
-  const saved = localStorage.getItem(DRAFTS_KEY);
+  try {
+    const saved = localStorage.getItem(DRAFTS_KEY);
 
-  if (!saved) {
+    if (!saved) {
+      return [];
+    }
+
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) ? (parsed as DeckDraft[]) : [];
+  } catch (error) {
+    console.error("Gagal membaca draft dari localStorage:", error);
     return [];
   }
-
-  return JSON.parse(saved) as DeckDraft[];
 }
 
-export function saveDraft(draft: DeckDraft) {
+export function saveDraft(draft: DeckDraft): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
   const drafts = getDrafts();
   const existingIndex = drafts.findIndex((item) => item.id === draft.id);
 
@@ -61,17 +71,33 @@ export function saveDraft(draft: DeckDraft) {
     drafts.push(draftWithStatus);
   }
 
-  localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
+  try {
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
+    return true;
+  } catch (error) {
+    console.error("Gagal menyimpan draft ke localStorage:", error);
+    return false;
+  }
 }
 
 export function getDraftById(draftId: string): DeckDraft | null {
   return getDrafts().find((draft) => draft.id === draftId) ?? null;
 }
 
-export function deleteDraft(draftId: string) {
+export function deleteDraft(draftId: string): boolean {
+  if (typeof window === "undefined") {
+    return false;
+  }
+
   const drafts = getDrafts().filter((draft) => draft.id !== draftId);
 
-  localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
+  try {
+    localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
+    return true;
+  } catch (error) {
+    console.error("Gagal menghapus draft dari localStorage:", error);
+    return false;
+  }
 }
 
 export function draftToDeck(draft: DeckDraft) {
