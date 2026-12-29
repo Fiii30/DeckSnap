@@ -1,11 +1,9 @@
 import type { User } from "@supabase/supabase-js";
-// Props identitas pengguna.
 type ProfileIdentityProps = {
   displayName: string;
   user: User | null;
 };
 
-// Kartu identitas pengguna.
 export default function ProfileIdentity({
   displayName,
   user,

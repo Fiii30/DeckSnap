@@ -1,9 +1,7 @@
 "use client";
 
-// Tipe Card dan EditState dari EditorPage.
 import type { Card } from "../data/editor-types";
 
-// Tipe state edit.
 type EditState = {
   filter: string;
   brightness: number;
@@ -11,7 +9,6 @@ type EditState = {
   saturation: number;
 };
 
-// Props panel Edit tanpa sticker dan coretan.
 type CardEditSheetProps = {
   card: Card;
   editState: EditState;
@@ -23,7 +20,6 @@ type CardEditSheetProps = {
   canRedo: boolean;
 };
 
-// Filter standar yang tersedia.
 const FILTERS = [
   { id: "none", label: "Normal", value: "none" },
   { id: "grayscale", label: "Hitam Putih", value: "grayscale(1)" },
@@ -32,7 +28,6 @@ const FILTERS = [
   { id: "cool", label: "Dingin", value: "saturate(1.1) hue-rotate(15deg)" },
 ];
 
-// Panel Edit umum untuk semua template.
 export default function CardEditSheet({
   card,
   editState,
@@ -44,12 +39,10 @@ export default function CardEditSheet({
   canRedo,
 }: CardEditSheetProps) {
   return (
-    // Overlay panel Edit.
     <div className="fixed inset-0 z-50 flex flex-col justify-end bg-ink/40 backdrop-blur-sm">
       <div className="flex max-h-screen flex-col overflow-hidden rounded-t-3xl border-t border-surface-muted bg-surface shadow-card-strong">
         <div className="mx-auto my-2 h-1 w-10 shrink-0 rounded-full bg-surface-muted" />
 
-        {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-surface-muted px-5 pb-3">
           <div>
             <h3 className="text-base font-bold text-ink">Edit Kartu</h3>
@@ -58,7 +51,6 @@ export default function CardEditSheet({
             </p>
           </div>
 
-          {/* Tombol undo dan redo */}
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -91,15 +83,12 @@ export default function CardEditSheet({
           </div>
         </div>
 
-        {/* Isi panel */}
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          {/* Foto yang sedang diedit */}
           <section className="space-y-3 rounded-xl border border-surface-muted bg-surface-card p-3.5 shadow-button">
             <h4 className="text-xs font-bold uppercase tracking-wider text-ink-soft">
               Foto yang Diedit
             </h4>
 
-            {/* Pratinjau foto dengan filter dan adjustment aktif */}
             <div className="relative aspect-square overflow-hidden rounded-xl bg-surface-soft">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -117,7 +106,6 @@ export default function CardEditSheet({
             </p>
           </section>
 
-          {/* Filter standar */}
           <section className="space-y-2.5 rounded-xl border border-surface-muted bg-surface-card p-3.5 shadow-button">
             <h4 className="text-xs font-bold uppercase tracking-wider text-ink-soft">
               Filter Standar
@@ -141,13 +129,11 @@ export default function CardEditSheet({
             </div>
           </section>
 
-          {/* Adjustment */}
           <section className="space-y-3 rounded-xl border border-surface-muted bg-surface-card p-3.5 shadow-button">
             <h4 className="text-xs font-bold uppercase tracking-wider text-ink-soft">
               Adjustment
             </h4>
 
-            {/* Brightness */}
             <div>
               <label className="mb-1 flex justify-between text-xs font-semibold text-ink-soft">
                 Brightness
@@ -168,7 +154,6 @@ export default function CardEditSheet({
               />
             </div>
 
-            {/* Contrast */}
             <div>
               <label className="mb-1 flex justify-between text-xs font-semibold text-ink-soft">
                 Contrast
@@ -189,7 +174,6 @@ export default function CardEditSheet({
               />
             </div>
 
-            {/* Saturation */}
             <div>
               <label className="mb-1 flex justify-between text-xs font-semibold text-ink-soft">
                 Saturation
@@ -212,7 +196,6 @@ export default function CardEditSheet({
           </section>
         </div>
 
-        {/* Tombol selesai */}
         <div className="shrink-0 border-t border-surface-muted bg-surface-card p-4">
           <button
             type="button"

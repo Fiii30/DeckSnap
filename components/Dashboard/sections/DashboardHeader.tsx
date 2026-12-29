@@ -1,4 +1,3 @@
-// Props header Dashboard.
 type DashboardHeaderProps = {
   deckCount: number;
   onOpenProfile: () => void;
@@ -44,7 +43,6 @@ export default function DashboardHeader({
             Deck<span className="text-primary">Snap</span>
           </span>
         </div>
-        {/* Avatar menuju Profil */}
         <button
           type="button"
           aria-label="Buka profil pengguna"

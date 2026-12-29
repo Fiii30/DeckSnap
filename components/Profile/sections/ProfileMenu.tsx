@@ -1,11 +1,9 @@
-// Props menu Profil.
 type ProfileMenuProps = {
   onOpenPurchases: () => void;
   onOpenHelp: () => void;
   onOpenPrivacy: () => void;
 };
 
-// Menu aktivitas dan pengaturan.
 export default function ProfileMenu({
   onOpenPurchases,
   onOpenHelp,

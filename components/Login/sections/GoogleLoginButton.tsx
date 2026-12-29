@@ -1,6 +1,5 @@
 "use client";
 
-// Komponen tombol Google yang menerima status dari halaman Login.
 type GoogleLoginButtonProps = {
   status: "idle" | "loading" | "success";
   onClick: () => void;
@@ -10,7 +9,6 @@ export default function GoogleLoginButton({
   status,
   onClick,
 }: GoogleLoginButtonProps) {
-  // Menentukan teks tombol berdasarkan status.
   const buttonText =
     status === "loading"
       ? "Menghubungkan Akun..."

@@ -1,27 +1,19 @@
 "use client";
 
-// Hook React.
 import { useEffect, useRef } from "react";
 
-// Router untuk redirect.
 import { useRouter } from "next/navigation";
 
-// Client Supabase browser.
 import { createClient } from "@/lib/supabase/client";
 
-// Opsi timeout.
 type SessionTimeoutOptions = {
-  // Batas maksimal sejak login (jam).
   timeboxHours?: number;
-  // Batas tidak aktif (jam).
   inactivityHours?: number;
 };
 
-// Key localStorage.
 const LOGIN_TIME_KEY = "session_login_time";
 const LAST_ACTIVITY_KEY = "session_last_activity";
 
-// Hook session timeout: timebox + inactivity.
 export function useSessionTimeout({
   timeboxHours = 8,
   inactivityHours = 2,
@@ -35,11 +27,9 @@ export function useSessionTimeout({
   useEffect(() => {
     const supabase = createClient();
 
-    // Konversi jam ke milidetik.
     const timeboxMs = timeboxHours * 60 * 60 * 1000;
     const inactivityMs = inactivityHours * 60 * 60 * 1000;
 
-    // Ambil waktu login & aktivitas terakhir dari localStorage.
     const savedLogin = localStorage.getItem(LOGIN_TIME_KEY);
     const savedActivity = localStorage.getItem(LAST_ACTIVITY_KEY);
 
@@ -48,7 +38,6 @@ export function useSessionTimeout({
       ? Number(savedActivity)
       : Date.now();
 
-    // Catat waktu login saat user berhasil login.
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
@@ -69,14 +58,12 @@ export function useSessionTimeout({
       }
     });
 
-    // Update aktivitas terakhir saat user berinteraksi.
     function updateActivity() {
       const now = Date.now();
       lastActivityRef.current = now;
       localStorage.setItem(LAST_ACTIVITY_KEY, String(now));
     }
 
-    // Event yang dianggap "aktivitas".
     const events = [
       "click",
       "keydown",
@@ -89,17 +76,14 @@ export function useSessionTimeout({
       window.addEventListener(event, updateActivity, { passive: true }),
     );
 
-    // Cek timeout setiap 30 detik.
     const interval = setInterval(() => {
       const now = Date.now();
 
-      // Timebox: sudah lewat batas sejak login.
       if (loginTimeRef.current && now - loginTimeRef.current > timeboxMs) {
         supabase.auth.signOut();
         return;
       }
 
-      // Inactivity: terlalu lama tidak ada aktivitas.
       if (
         lastActivityRef.current &&
         now - lastActivityRef.current > inactivityMs
@@ -109,7 +93,6 @@ export function useSessionTimeout({
       }
     }, 30_000);
 
-    // Bersih-bersih saat unmount.
     return () => {
       subscription.unsubscribe();
       events.forEach((event) =>

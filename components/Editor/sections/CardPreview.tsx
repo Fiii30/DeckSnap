@@ -1,8 +1,6 @@
-// Tipe Card diimpor dari file data Editor.
 import type { Card } from "../data/editor-types";
 import { checkRarity } from "@/lib/utils/checkRarity";
 
-// Props preview dengan hasil edit dan pengubah teks.
 type CardPreviewProps = {
   card: Card;
   templateKey: "tcg" | "fotocard" | "jqka" | "trivia";
@@ -18,22 +16,18 @@ type CardPreviewProps = {
   ) => void;
 };
 
-// Preview kartu yang sedang aktif.
 export default function CardPreview({
   card,
   templateKey,
   editState,
   onEditText,
 }: CardPreviewProps) {
-  // Menentukan gaya badge berdasarkan kelangkaan kartu.
   const rarityStyle = checkRarity(card.rarity);
 
-  // Preview khusus Fotocard.
   if (templateKey === "fotocard") {
     return (
       <div className="flex w-full justify-center py-2">
         <article className="relative h-96 w-72 overflow-hidden rounded-2xl border-8 border-white/40 bg-surface shadow-card-strong">
-          {/* Foto utama — full 1 card */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={card.image}
@@ -44,9 +38,7 @@ export default function CardPreview({
             }}
           />
 
-          {/* Layer teks di atas foto */}
           <div className="absolute inset-0 flex flex-col justify-end bg-linier-to-t from-black/70 via-black/20 to-transparent p-4">
-            {/* Nama kartu */}
             <span
               contentEditable
               suppressContentEditableWarning
@@ -58,7 +50,6 @@ export default function CardPreview({
               {card.name}
             </span>
 
-            {/* Meta kartu */}
             <span className="mt-1 text-card-tiny font-medium tracking-wide text-white/80">
               Created by DeckSnap
             </span>
@@ -68,14 +59,11 @@ export default function CardPreview({
     );
   }
 
-  // Preview TCG.
   if (templateKey === "tcg") {
     return (
-      // Wrapper preview TCG.
       <div className="flex w-full justify-center py-2">
         <article className="relative flex h-96 w-72  flex-col justify-between rounded-2xl border-2 border-ink bg-surface p-2.5 shadow-card-strong">
           <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl bg-surface-card p-0.5 shadow-inner">
-            {/* Arketipe dan nomor */}
             <div className="absolute z-10 pb-1.5 right-1 top-1">
               <span
                 className={`flex items-center rounded-md border border-surface-muted ${rarityStyle.bg} px-2 py-0.5`}
@@ -88,9 +76,7 @@ export default function CardPreview({
               </span>
             </div>
 
-            {/* Foto */}
             <div className="relative h-80 w-full overflow-hidden rounded-lg border border-ink/25 bg-surface-soft shadow-inner">
-              {/* Gambar dengan filter dan adjustment */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={card.image}
@@ -104,7 +90,6 @@ export default function CardPreview({
               <div className="pointer-events-none absolute inset-0 bg-linier-to-tr from-ink/10 via-transparent to-primary-soft/30" />
             </div>
 
-            {/* Nama */}
             <div className="z-10 pb-0.5 pt-1.5">
               <div className="flex items-center justify-between rounded-md border border-surface-muted bg-surface-card px-2 py-1 shadow-button">
                 {/* Nama kartu bisa diklik untuk diedit */}
@@ -121,7 +106,6 @@ export default function CardPreview({
               </div>
             </div>
 
-            {/* Statistik */}
             <div className="z-10 flex items-center justify-between rounded-md border border-surface-muted bg-surface-soft px-2 py-1 text-card-title font-bold">
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1 text-ink-soft">
@@ -151,7 +135,6 @@ export default function CardPreview({
               </div>
             </div>
 
-            {/* Skill */}
             <div className="z-10 flex flex-col gap-0.5 rounded-md border border-surface-muted bg-surface-card p-2 shadow-button">
               <div className="flex items-center justify-between text-xs">
                 {/* Judul skill bisa diklik untuk diedit */}
@@ -189,6 +172,5 @@ export default function CardPreview({
     );
   }
 
-  // Template lain belum memiliki preview khusus.
   return null;
 }

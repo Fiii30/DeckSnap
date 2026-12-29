@@ -1,7 +1,5 @@
-// Tipe status deck.
 export type DeckStatus = "Draft" | "Siap Cetak";
 
-// Tipe data satu deck.
 export type Deck = {
   id: string;
   title: string;
@@ -11,7 +9,6 @@ export type Deck = {
   image: string;
 };
 
-// Data awal untuk prototype Dashboard.
 export const INITIAL_DECKS: Deck[] = [
   // {
   //   id: "deck-1",

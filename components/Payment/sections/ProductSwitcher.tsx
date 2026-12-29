@@ -1,14 +1,11 @@
-// Tipe produk.
 import type { PaymentProduct, ProductKey } from "../data/payment-types";
 
-// Props pemilih produk.
 type ProductSwitcherProps = {
   products: PaymentProduct[];
   activeProduct: ProductKey;
   onSelectProduct: (key: ProductKey) => void;
 };
 
-// Tab untuk memilih Template Premium atau AI Style.
 export default function ProductSwitcher({
   products,
   activeProduct,

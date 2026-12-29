@@ -1,12 +1,9 @@
-// Tipe produk.
 import type { PaymentProduct } from "../data/payment-types";
 
-// Props kartu produk.
 type ProductCardProps = {
   product: PaymentProduct;
 };
 
-// Kartu detail produk yang dipilih.
 export default function ProductCard({ product }: ProductCardProps) {
   return (
     <section className="mb-5">
@@ -35,7 +32,6 @@ export default function ProductCard({ product }: ProductCardProps) {
           </div>
         </div>
 
-        {/* Penjelasan akses terpisah */}
         <div className="mt-3.5 flex items-center gap-2 rounded-lg bg-surface-soft p-2.5 pt-3 text-ink-soft">
           <span className="text-base">ⓘ</span>
 

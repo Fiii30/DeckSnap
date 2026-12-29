@@ -1,9 +1,7 @@
 "use client";
 
-// State untuk nama, accordion, dan modal.
 import { useState, useEffect } from "react";
 
-// Router App Router untuk kembali ke halaman sebelumnya.
 import { useRouter } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/client";
@@ -11,7 +9,6 @@ import type { User } from "@supabase/supabase-js";
 
 import { usePremium } from "@/lib/hooks/usePremium";
 
-// Komponen Profil yang sudah dipisah.
 import ProfileHeader from "./sections/ProfileHeader";
 import ProfileIdentity from "./sections/ProfileIdentity";
 import AccessSummary from "./sections/AccessSummary";
@@ -20,24 +17,17 @@ import AccountSettingsAccordion from "./sections/AccountSettingsAccordion";
 import LogoutModal from "./modals/LogoutModal";
 import DeleteAccountModal from "./modals/DeleteAccountModal";
 
-// Halaman Profil.
 export default function ProfilePage() {
-  // Router untuk navigasi kembali.
   const router = useRouter();
 
-  // Nama tampilan, masih data prototype.
   const [displayName, setDisplayName] = useState("Wafi");
 
-  // Nilai input ubah nama.
   const [nameInput, setNameInput] = useState("Wafi");
 
-  // Accordion pengaturan akun.
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  // Form ubah nama.
   const [isEditNameOpen, setIsEditNameOpen] = useState(false);
 
-  // Modal keluar dan hapus akun.
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
@@ -49,7 +39,6 @@ export default function ProfilePage() {
     error: premiumError,
   } = usePremium();
 
-  // Ambil data user saat halaman dibuka.
   useEffect(() => {
     async function getUser() {
       const supabase = createClient();
@@ -59,7 +48,6 @@ export default function ProfilePage() {
     getUser();
   }, []);
 
-  // Menyimpan nama baru.
   function handleSaveName() {
     const newName = nameInput.trim();
 
@@ -73,10 +61,8 @@ export default function ProfilePage() {
   async function handleConfirmLogout() {
     const supabase = createClient();
 
-    // Sign out dari Supabase.
     await supabase.auth.signOut();
 
-    // Arahkan ke halaman login.
     router.push("/login");
   }
 
@@ -123,7 +109,6 @@ export default function ProfilePage() {
           onDeleteAccount={() => setIsDeleteOpen(true)}
         />
 
-        {/* Tombol keluar */}
         <section className="pt-1">
           <button
             type="button"
@@ -135,7 +120,6 @@ export default function ProfilePage() {
         </section>
       </div>
 
-      {/* Modal keluar */}
       {isLogoutOpen && (
         <LogoutModal
           onCancel={() => setIsLogoutOpen(false)}
@@ -143,7 +127,6 @@ export default function ProfilePage() {
         />
       )}
 
-      {/* Modal hapus akun */}
       {isDeleteOpen && (
         <DeleteAccountModal
           onCancel={() => setIsDeleteOpen(false)}

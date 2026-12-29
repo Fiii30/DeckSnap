@@ -1,10 +1,8 @@
-// Props modal keluar.
 type LogoutModalProps = {
   onCancel: () => void;
   onConfirm: () => void;
 };
 
-// Modal konfirmasi keluar akun.
 export default function LogoutModal({ onCancel, onConfirm }: LogoutModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-dark/40 p-4 backdrop-blur-sm">

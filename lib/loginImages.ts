@@ -1,4 +1,3 @@
-// Gambar contoh dari export Stitch.
 // Nanti sebaiknya dipindah ke folder public dan diganti path lokal.
 export const LOGIN_IMAGES = {
   moment:

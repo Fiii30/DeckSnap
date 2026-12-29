@@ -1,14 +1,11 @@
-// Tipe status pembayaran.
 import type { PaymentStatus, ProductKey } from "../data/payment-types";
 
-// Props panel simulasi.
 type SimulationPanelProps = {
   activeProduct: ProductKey;
   onOpenStatus: (status: PaymentStatus) => void;
   onChangeProduct: (key: ProductKey) => void;
 };
 
-// Panel demo untuk membuka status pembayaran.
 export default function SimulationPanel({
   activeProduct,
   onOpenStatus,
@@ -76,7 +73,6 @@ export default function SimulationPanel({
         </div>
       </div>
 
-      {/* Info produk aktif */}
       <p className="mt-2 text-center text-xs text-ink-muted">
         Produk aktif:{" "}
         {activeProduct === "template" ? "Template Premium" : "AI Style"}

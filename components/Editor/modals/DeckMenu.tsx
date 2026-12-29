@@ -1,4 +1,3 @@
-// Props menu deck.
 type DeckMenuProps = {
   onClose: () => void;
   onRename: () => void;
@@ -6,7 +5,6 @@ type DeckMenuProps = {
   onDelete: () => void;
 };
 
-// Menu opsi deck.
 export default function DeckMenu({
   onClose,
   onRename,

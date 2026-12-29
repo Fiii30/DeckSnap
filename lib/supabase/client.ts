@@ -1,7 +1,5 @@
-// Client Supabase untuk dipakai di komponen browser.
 import { createBrowserClient } from "@supabase/ssr";
 
-// Membuat client Supabase di sisi browser.
 export function createClient() {
   return createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

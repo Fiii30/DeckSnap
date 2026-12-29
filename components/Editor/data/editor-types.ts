@@ -1,4 +1,3 @@
-// Tipe satu kartu TCG.
 export type Card = {
   id: string;
   name: string;
@@ -15,15 +14,12 @@ export type Card = {
 
 type RarityType = "COMMON" | "RARE" | "SUPER RARE" | "ULTRA RARE";
 
-// Gambar contoh dari export Stitch.
 export const EDITOR_IMAGES = {
   card1: "./images/gecko.jpg",
 };
 
-// Batas maksimal kartu.
 export const MAX_CARDS = 9;
 
-// Enam kartu awal.
 export const INITIAL_DECK: Card[] = [
   {
     id: "card-1",

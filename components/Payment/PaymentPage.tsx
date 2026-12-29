@@ -1,12 +1,9 @@
 "use client";
 
-// State untuk produk aktif, modal, dan status pembayaran.
 import { useEffect, useState } from "react";
 
-// Router App Router.
 import { useRouter } from "next/navigation";
 
-// Komponen Pembayaran.
 import PaymentHeader from "./sections/PaymentHeader";
 import ProductSwitcher from "./sections/ProductSwitcher";
 import ProductCard from "./sections/ProductCard";
@@ -15,27 +12,22 @@ import PaymentAction from "./sections/PaymentAction";
 import SimulationPanel from "./sections/SimulationPanel";
 import PaymentStatusModal from "./modals/PaymentStatusModal";
 
-// Tipe dan data produk.
 import type { PaymentStatus, ProductKey } from "./data/payment-types";
 import { PAYMENT_PRODUCTS } from "./data/payment-types";
 
 import { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 
-// Halaman Pembayaran.
 export default function PaymentPage() {
   const router = useRouter();
 
-  // Produk aktif; default AI Style sesuai Stitch.
   const [activeProduct, setActiveProduct] = useState<ProductKey>("ai");
 
-  // Modal dan status pembayaran.
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>("pending");
 
   const [user, setUser] = useState<User | null>(null);
 
-  // Load snap.js Midtrans.
   useEffect(() => {
     const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
 
@@ -66,7 +58,6 @@ export default function PaymentPage() {
     getUser();
   }, []);
 
-  // Fungsi bayar.
   async function handlePay() {
     const snap = (
       window as unknown as {
@@ -146,13 +137,11 @@ export default function PaymentPage() {
     }
   }
 
-  // Membuka modal pada status tertentu.
   function openPaymentStatus(status: PaymentStatus) {
     setPaymentStatus(status);
     setIsModalOpen(true);
   }
 
-  // Produk aktif.
   const product = PAYMENT_PRODUCTS[activeProduct];
 
   return (
@@ -179,7 +168,6 @@ export default function PaymentPage() {
         />
       </div>
 
-      {/* Modal status */}
       {isModalOpen && (
         <PaymentStatusModal
           status={paymentStatus}

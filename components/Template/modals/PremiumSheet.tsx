@@ -1,10 +1,8 @@
-// Props bottom sheet premium.
 type PremiumSheetProps = {
   onClose: () => void;
   onContinuePayment: () => void;
 };
 
-// Bottom sheet penawaran Template Premium.
 export default function PremiumSheet({
   onClose,
   onContinuePayment,
@@ -39,7 +37,6 @@ export default function PremiumSheet({
           Buka akses permanen untuk template JQKA dan Trivia Kuis tanpa batas cetak.
         </p>
 
-        {/* Isi paket */}
         <div className="mb-4 flex flex-col gap-2.5 rounded-xl bg-surface-soft p-3.5">
           <div className="flex items-start gap-2.5">
             <span className="mt-0.5 shrink-0 text-lg text-primary">▦</span>
@@ -70,7 +67,6 @@ export default function PremiumSheet({
           </div>
         </div>
 
-        {/* Harga */}
         <div className="mb-4 flex items-center justify-between rounded-lg bg-surface-muted p-3">
           <div className="flex flex-col">
             <span className="text-xs font-bold text-ink-soft">
@@ -91,7 +87,6 @@ export default function PremiumSheet({
           </span>
         </div>
 
-        {/* Aksi */}
         <div className="flex flex-col gap-2">
           <button
             type="button"

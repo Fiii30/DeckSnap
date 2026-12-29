@@ -1,4 +1,3 @@
-// Footer halaman Login.
 export default function LoginFooter() {
   return (
     <footer className="flex w-full flex-col items-center gap-2 pt-6 pb-2">

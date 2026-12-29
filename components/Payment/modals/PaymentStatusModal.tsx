@@ -1,7 +1,5 @@
-// Tipe produk dan status.
 import type { PaymentProduct, PaymentStatus } from "../data/payment-types";
 
-// Props modal status pembayaran.
 type PaymentStatusModalProps = {
   status: PaymentStatus;
   product: PaymentProduct;
@@ -9,7 +7,6 @@ type PaymentStatusModalProps = {
   onChangeStatus: (status: PaymentStatus) => void;
 };
 
-// Modal simulasi status pembayaran.
 export default function PaymentStatusModal({
   status,
   product,
@@ -21,7 +18,6 @@ export default function PaymentStatusModal({
       <div className="relative max-h-screen w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface-card p-5 shadow-card-strong sm:rounded-2xl">
         <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-surface-muted sm:hidden" />
 
-        {/* STATUS PENDING */}
         {status === "pending" && (
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-2">
@@ -96,7 +92,6 @@ export default function PaymentStatusModal({
           </div>
         )}
 
-        {/* STATUS SUCCESS */}
         {status === "success" && (
           <div className="space-y-4 pb-1 pt-2 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-surface-hover shadow-inner">
@@ -150,7 +145,6 @@ export default function PaymentStatusModal({
           </div>
         )}
 
-        {/* STATUS FAILED */}
         {status === "failed" && (
           <div className="space-y-4 pb-1 pt-2 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-danger/10">

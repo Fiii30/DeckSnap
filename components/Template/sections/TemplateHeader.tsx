@@ -1,9 +1,7 @@
-// Props header Pilih Template.
 type TemplateHeaderProps = {
   onBack: () => void;
 };
 
-// Header tetap halaman Pilih Template.
 export default function TemplateHeader({ onBack }: TemplateHeaderProps) {
   return (
     <header className="fixed inset-x-0 top-0 z-50 bg-surface/90 pt-[env(safe-area-inset-top)] shadow-button backdrop-blur-xl">

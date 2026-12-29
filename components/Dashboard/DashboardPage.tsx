@@ -1,94 +1,62 @@
 "use client";
 
-// Hook navigasi Next.js App Router.
 import { useRouter } from "next/navigation";
 
-// Helper draft.
 import {
   deleteDraft,
   getDrafts,
   type DeckDraft,
 } from "@/lib/utils/draftStorage";
 
-// State untuk deck, menu, dan toast.
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDecksUsed } from "@/lib/hooks/useDecksUsed";
+import { usePremium } from "@/lib/hooks/usePremium";
 
-// Komponen Dashboard.
 import DashboardHeader from "./sections/DashboardHeader";
 import CreateDeckButton from "./sections/CreateDeckButton";
 import DeckCard from "./sections/DeckCard";
 import DeckEmptyState from "./sections/DeckEmptyState";
 
-// Tipe data deck.
 import type { Deck } from "./data/dashboard-types";
 import { INITIAL_DECKS } from "./data/dashboard-types";
 
-// Mendengarkan perubahan localStorage.
-const subscribeDecksUsed = (callback: () => void) => {
-  window.addEventListener("storage", callback);
-  return () => window.removeEventListener("storage", callback);
-};
-
-// Membaca jumlah deck yang sudah selesai diunduh.
-const getDecksUsedSnapshot = () => {
-  const saved = localStorage.getItem("decksnap-decks-used");
-  return saved ? Number(saved) : 0;
-};
-
-// Nilai yang dipakai server saat hydration; harus selalu sama.
-const EMPTY_NUMBER = 0;
-
-const getDecksUsedServerSnapshot = () => EMPTY_NUMBER;
-
-// Halaman Dashboard.
 export default function DashboardPage() {
-  // Router untuk navigasi antarhalaman.
   const router = useRouter();
 
-  // Daftar deck.
   const [decks, setDecks] = useState<Deck[]>(INITIAL_DECKS);
 
-  // Deck yang dipilih dari menu titik tiga.
   const [selectedDeck, setSelectedDeck] = useState<Deck | null>(null);
 
-  // Pesan toast.
   const [toast, setToast] = useState<string | null>(null);
 
-  // Timer toast.
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Jumlah deck gratis yang sudah selesai diunduh.
-  const decksUsed = useSyncExternalStore(
-    subscribeDecksUsed,
-    getDecksUsedSnapshot,
-    getDecksUsedServerSnapshot,
-  );
+  const { decksUsed } = useDecksUsed();
+  const { isPremium, isLoading: isPremiumLoading } = usePremium();
 
-  // Menandai bahwa halaman sudah dibuka di browser.
   const [isMounted, setIsMounted] = useState(false);
 
-  // Daftar draft yang tersimpan.
   const [drafts, setDrafts] = useState<DeckDraft[]>([]);
 
   useEffect(() => {
-    // Menandai bahwa komponen sudah terpasang di browser.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsMounted(true);
 
-    // Membaca draft dari localStorage.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDrafts(getDrafts());
   }, []);
 
-  // Membuka halaman Profil.
   function handleOpenProfile() {
     router.push("/profile");
   }
 
-  // Memulai pembuatan deck baru.
   function handleStartCreate() {
+    if (decksUsed >= 2 && isPremiumLoading) {
+      return;
+    }
+
     // Paket gratis hanya untuk 2 deck yang sudah selesai diunduh.
-    if (decksUsed >= 2) {
+    if (!isPremium && decksUsed >= 2) {
       router.push("/payment");
       return;
     }
@@ -96,7 +64,6 @@ export default function DashboardPage() {
     router.push("/template");
   }
 
-  // Menampilkan toast prototype.
   function showToast(message: string) {
     setToast(message);
 
@@ -107,9 +74,7 @@ export default function DashboardPage() {
     }, 2800);
   }
 
-  // Membuka draft di Editor sesuai statusnya.
   function handleOpenDraft(draft: DeckDraft) {
-    // Tambahkan mode selesai bila draft sudah selesai.
     const mode = draft.status === "selesai" ? "&mode=selesai" : "";
 
     router.push(
@@ -117,19 +82,14 @@ export default function DashboardPage() {
     );
   }
 
-  // Menghapus draft berdasarkan ID.
   function handleDeleteDraft(draftId: string) {
-    // Menghapus draft dari localStorage.
     deleteDraft(draftId);
 
-    // Membaca ulang daftar draft agar Dashboard diperbarui.
     setDrafts(getDrafts());
 
-    // Menampilkan pesan berhasil.
     showToast("Draft deck berhasil dihapus");
   }
 
-  // Menghapus deck dari state.
   function handleDeleteDeck() {
     if (!selectedDeck) return;
 
@@ -143,14 +103,12 @@ export default function DashboardPage() {
 
   return (
     <main className="relative min-h-dvh bg-surface pb-10 pt-24 text-ink">
-      {/* Header Dashboard */}
       <DashboardHeader
         deckCount={decks.length}
         onOpenProfile={handleOpenProfile}
       />
 
       <div className="mx-auto w-full max-w-md px-4">
-        {/* Subheader */}
         <div className="mb-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h1 className="text-lg font-bold tracking-tight">Studio Kartu</h1>
@@ -160,27 +118,25 @@ export default function DashboardPage() {
             </span>
           </div>
 
-          {/* Informasi kuota deck gratis */}
           <p className="text-card-title font-semibold text-ink-soft">
-            {decksUsed >= 2
-              ? "Kuota Gratis Habis"
-              : `Buat ${2 - decksUsed} deck gratis`}
+            {isPremium
+              ? "Akses Tanpa Batas"
+              : decksUsed >= 2
+                ? "Kuota Gratis Habis"
+                : `Buat ${2 - decksUsed} deck gratis`}
           </p>
         </div>
 
-        {/* Tombol buat deck */}
         <div className="mb-4">
           <CreateDeckButton onClick={handleStartCreate} />
         </div>
 
-        {/* Draft tersimpan */}
         {isMounted && drafts.length > 0 && (
           <section className="mb-4">
             <h2 className="mb-2 text-sm font-bold text-ink">Draft Tersimpan</h2>
 
             <div className="grid grid-cols-2 gap-3.5">
               {drafts.map((draft) => {
-                // Ambil kartu pertama sebagai gambar sampul.
                 const firstCard = draft.cards[0];
 
                 return (
@@ -191,7 +147,6 @@ export default function DashboardPage() {
                       title: draft.title,
                       image: firstCard?.image ?? "",
                       cardCount: draft.cards.length,
-                      // Label mengikuti status draft.
                       status:
                         draft.status === "selesai" ? "Siap Cetak" : "Draft",
                       timeLabel: new Date(draft.updatedAt).toLocaleDateString(
@@ -211,7 +166,6 @@ export default function DashboardPage() {
           </section>
         )}
 
-        {/* Daftar deck bawaan atau empty state */}
         {decks.length > 0 ? (
           <div className="grid grid-cols-2 gap-3.5">
             {decks.map((deck) => (
@@ -228,7 +182,6 @@ export default function DashboardPage() {
         ) : null}
       </div>
 
-      {/* Menu deck */}
       {selectedDeck && (
         <>
           <button
@@ -274,7 +227,6 @@ export default function DashboardPage() {
         </>
       )}
 
-      {/* Toast */}
       {toast && (
         <div
           role="status"

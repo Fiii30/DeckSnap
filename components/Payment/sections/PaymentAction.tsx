@@ -1,13 +1,10 @@
-// Tipe produk.
 import type { PaymentProduct } from "../data/payment-types";
 
-// Props tombol pembayaran.
 type PaymentActionProps = {
   product: PaymentProduct;
   onContinue: () => void;
 };
 
-// Tombol lanjut bayar dan badge metode pembayaran.
 export default function PaymentAction({
   product,
   onContinue,

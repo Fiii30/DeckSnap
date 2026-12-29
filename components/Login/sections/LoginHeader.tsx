@@ -1,4 +1,3 @@
-// Komponen header Login.
 export default function LoginHeader() {
   return (
     <header className="flex flex-col items-center pt-2 pb-5">

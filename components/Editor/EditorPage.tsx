@@ -1,15 +1,13 @@
 "use client";
 
-// State untuk deck, kartu aktif, sheet, modal, dan AI.
 import { useEffect, useRef, useState } from "react";
 
-// Router dan hook query URL dari App Router.
 import { useRouter, useSearchParams } from "next/navigation";
 
-// Helper export PDF & ZIP.
 import { exportDeckToPdf, exportDeckToZip } from "@/lib/utils/exportDeck";
+import { useDecksUsed } from "@/lib/hooks/useDecksUsed";
+import { usePremium } from "@/lib/hooks/usePremium";
 
-// Helper draft.
 import {
   getDraftById,
   saveDraft,
@@ -17,7 +15,6 @@ import {
   type DraftEditState,
 } from "@/lib/utils/draftStorage";
 
-// Komponen Editor.
 import EditorHeader from "./sections/EditorHeader";
 import CardPreview from "./sections/CardPreview";
 import CardThumbnails from "./sections/CardThumbnails";
@@ -27,12 +24,10 @@ import DeckMenu from "./modals/DeckMenu";
 import RenameDeckModal from "./modals/RenameDeckModal";
 import DownloadModal from "./modals/DownloadModal";
 
-// Tipe dan data awal.
 import type { Card } from "./data/editor-types";
 import { INITIAL_DECK, MAX_CARDS } from "./data/editor-types";
 import type { Template } from "../Template/data/template-types";
 
-// Tipe pengaturan visual kartu.
 type EditState = {
   filter: string;
   brightness: number;
@@ -40,7 +35,6 @@ type EditState = {
   saturation: number;
 };
 
-// State edit awal.
 const initialEditState: EditState = {
   filter: "none",
   brightness: 100,
@@ -50,20 +44,16 @@ const initialEditState: EditState = {
 
 // Membaca hasil edit kartu lama dari localStorage (fallback draft lama).
 function loadEditState(cardId: string): EditState {
-  // localStorage hanya tersedia di browser.
   if (typeof window === "undefined") {
     return initialEditState;
   }
 
-  // Mengambil data draft berdasarkan ID kartu.
   const saved = localStorage.getItem(`decksnap-edit-${cardId}`);
 
-  // Mengembalikan state awal bila belum pernah disimpan.
   if (!saved) {
     return initialEditState;
   }
 
-  // Mengubah JSON menjadi objek EditState dengan pengaman error.
   try {
     return JSON.parse(saved) as EditState;
   } catch {
@@ -71,20 +61,15 @@ function loadEditState(cardId: string): EditState {
   }
 }
 
-// Halaman Editor & Preview.
 export default function EditorPage() {
-  // Router untuk navigasi antarhalaman.
   const router = useRouter();
 
-  // Deck dan kartu aktif.
   const [deck, setDeck] = useState<Card[]>(INITIAL_DECK);
   const [activeIndex, setActiveIndex] = useState(0);
 
-  // Judul deck.
   const [deckTitle, setDeckTitle] = useState("Beginner Deck");
   const [deckTitleInput, setDeckTitleInput] = useState(deckTitle);
 
-  // Sheet dan modal.
   const [openSheet, setOpenSheet] = useState<"photo" | "details" | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isRenameOpen, setIsRenameOpen] = useState(false);
@@ -93,57 +78,48 @@ export default function EditorPage() {
     "confirm",
   );
 
-  // Foto & Gaya.
   const [photoTab, setPhotoTab] = useState<"foto" | "gaya">("foto");
   const [selectedStyle, setSelectedStyle] = useState("Original");
   const [applyToAll, setApplyToAll] = useState(false);
   const [isAiProcessing, setIsAiProcessing] = useState(false);
   const [isAiPreviewVisible, setIsAiPreviewVisible] = useState(false);
 
-  // Membaca parameter template dari URL.
   const searchParams = useSearchParams();
 
-  // Mengambil jenis template; default TCG bila tidak ada.
   const templateKey =
     (searchParams.get("template") as Template["key"]) ?? "tcg";
 
   // Menandai apakah editor dibuka dalam mode selesai (read-only).
   const isCompletedMode = searchParams.get("mode") === "selesai";
 
-  // Input file dari kamera.
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Input file dari galeri atau file manager.
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Kartu aktif.
   const card = deck[activeIndex];
 
-  // Pesan toast.
   const [toast, setToast] = useState<string | null>(null);
 
-  // State edit semua kartu di deck (key: card.id).
   const [editStates, setEditStates] = useState<Record<string, DraftEditState>>(
     {},
   );
 
-  // State edit kartu aktif.
   const editState: EditState = editStates[card.id] ?? initialEditState;
 
-  // Riwayat untuk undo.
   const [past, setPast] = useState<EditState[]>([]);
 
-  // Riwayat untuk redo.
   const [future, setFuture] = useState<EditState[]>([]);
 
-  // Timer toast.
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // ID draft yang sedang diedit; kosong berarti deck baru.
   const draftId = searchParams.get("deckId") ?? "";
 
-  // Menandai apakah ini draft lama atau deck baru.
   const [currentDraftId, setCurrentDraftId] = useState(draftId);
+  const [isPreviouslyCompleted, setIsPreviouslyCompleted] =
+    useState(isCompletedMode);
+
+  const { decksUsed, setDecksUsed } = useDecksUsed();
+  const { isPremium, isLoading: isPremiumLoading } = usePremium();
 
   // Memuat draft tersimpan saat dibuka lewat ?deckId=...
   useEffect(() => {
@@ -179,6 +155,7 @@ export default function EditorPage() {
       setDeckTitleInput(draft.title);
       setEditStates(loadedEditStates);
       setCurrentDraftId(draft.id);
+      setIsPreviouslyCompleted(draft.status === "selesai");
       setPast([]);
       setFuture([]);
     });
@@ -188,10 +165,8 @@ export default function EditorPage() {
     };
   }, [draftId]);
 
-  // Ref untuk menampung elemen DOM tiap kartu (untuk export).
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  // Menampilkan toast prototype.
   function showToast(message: string) {
     setToast(message);
 
@@ -202,7 +177,6 @@ export default function EditorPage() {
     }, 2800);
   }
 
-  // Memperbarui satu field kartu aktif secara immutable.
   function updateActiveCard<K extends keyof Card>(key: K, value: Card[K]) {
     setDeck((currentDeck) =>
       currentDeck.map((currentCard, index) =>
@@ -211,7 +185,6 @@ export default function EditorPage() {
     );
   }
 
-  // Menyimpan draft deck dengan status tertentu.
   function handleSaveDraft(status: "draft" | "selesai" = "draft") {
     const id = currentDraftId || `deck-${crypto.randomUUID()}`;
 
@@ -241,34 +214,25 @@ export default function EditorPage() {
     );
   }
 
-  // Memilih kartu dan mereset riwayat undo/redo.
   function selectCard(index: number) {
-    // Menentukan kartu aktif.
     setActiveIndex(index);
 
-    // Menghapus riwayat undo dan redo.
     setPast([]);
     setFuture([]);
 
-    // Menyembunyikan pratinjau AI.
     setIsAiPreviewVisible(false);
   }
 
-  // Menambah kartu dari file.
   function handleAddCard(event: React.ChangeEvent<HTMLInputElement>) {
-    // Mengambil file yang dipilih.
     const file = event.target.files?.[0];
 
-    // Berhenti bila tidak ada file.
     if (!file) return;
 
-    // Membatasi jumlah kartu.
     if (deck.length >= MAX_CARDS) {
       alert(`Maksimal ${MAX_CARDS} kartu dalam satu deck.`);
       return;
     }
 
-    // Membuat kartu baru dari file.
     const newCard: Card = {
       ...card,
 
@@ -277,19 +241,14 @@ export default function EditorPage() {
       index: `#${String(deck.length + 1).padStart(2, "0")}`,
     };
 
-    // Menambah kartu ke deck.
     setDeck((currentDeck) => [...currentDeck, newCard]);
-    // Jalankan AI otomatis untuk kartu baru.
     generateCardText(newCard);
 
-    // Menjadikan kartu baru aktif.
     setActiveIndex(deck.length);
 
-    // Mengosongkan input file.
     event.target.value = "";
   }
 
-  // Simulasi AI.
   function startAi() {
     setIsAiProcessing(true);
 
@@ -299,24 +258,19 @@ export default function EditorPage() {
     }, 900);
   }
 
-  // Menerapkan hasil AI.
   function applyAi() {
     updateActiveCard("image", card.image);
     setIsAiPreviewVisible(false);
     setOpenSheet(null);
   }
 
-  // Generate teks kartu dari foto menggunakan AI.
   async function generateCardText(targetCard: Card) {
     try {
-      // Tandai sedang memproses.
       setIsAiProcessing(true);
 
-      // Ambil gambar kartu.
       const imageResponse = await fetch(targetCard.image);
       const imageBlob = await imageResponse.blob();
 
-      // Ubah blob menjadi base64.
       const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
         reader.onloadend = () => resolve(reader.result as string);
@@ -324,26 +278,21 @@ export default function EditorPage() {
         reader.readAsDataURL(imageBlob);
       });
 
-      // Pisahkan prefix data URL.
       const [meta, base64Data] = base64.split(",");
       const mimeType = meta.replace("data:", "").replace(";base64", "");
 
-      // Kirim ke API route.
       const response = await fetch("/api/generate-card", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ imageBase64: base64Data, mimeType }),
       });
 
-      // Ambil hasil JSON.
       const result = await response.json();
 
-      // Bila gagal.
       if (!response.ok) {
         throw new Error(result.error || "Gagal generate");
       }
 
-      // Perbarui kartu target dengan hasil AI.
       setDeck((currentDeck) =>
         currentDeck.map((currentCard) =>
           currentCard.id === targetCard.id
@@ -365,7 +314,6 @@ export default function EditorPage() {
     }
   }
 
-  // Menyimpan nama deck.
   function saveDeckTitle() {
     const newName = deckTitleInput.trim();
 
@@ -376,19 +324,26 @@ export default function EditorPage() {
     setIsRenameOpen(false);
   }
 
-  // Menambah jumlah deck gratis yang sudah selesai diunduh.
   function completeFreeDeckDownload() {
-    // Mengambil jumlah deck yang sudah selesai.
-    const saved = localStorage.getItem("decksnap-decks-used");
+    if (isPremium || isPreviouslyCompleted) {
+      return true;
+    }
 
-    // Menghitung jumlah baru.
-    const nextCount = saved ? Number(saved) + 1 : 1;
+    if (isPremiumLoading) {
+      showToast("Memeriksa status akses...");
+      return false;
+    }
 
-    // Menyimpan jumlah baru.
-    localStorage.setItem("decksnap-decks-used", String(nextCount));
+    if (decksUsed >= 2) {
+      router.push("/payment");
+      return false;
+    }
+
+    setDecksUsed(decksUsed + 1);
+    setIsPreviouslyCompleted(true);
+    return true;
   }
 
-  // Menghapus kartu aktif dari deck.
   function handleDeleteCard() {
     // Cegah menghapus kartu terakhir.
     if (deck.length <= 1) {
@@ -396,48 +351,39 @@ export default function EditorPage() {
       return;
     }
 
-    // Buat deck baru tanpa kartu aktif.
     const updatedDeck = deck.filter((_, index) => index !== activeIndex);
 
-    // Tentukan index kartu aktif berikutnya.
     const nextActiveIndex = Math.max(0, activeIndex - 1);
 
-    // Perbarui deck dan kartu aktif.
     const removedCardId = deck[activeIndex].id;
     setDeck(updatedDeck);
     setActiveIndex(nextActiveIndex);
 
-    // Hapus state edit kartu yang dihapus.
     setEditStates((current) => {
       const next = { ...current };
       delete next[removedCardId];
       return next;
     });
 
-    // Reset riwayat undo/redo.
     setPast([]);
     setFuture([]);
 
     showToast("Kartu berhasil dihapus");
   }
 
-  // Membuka modal unduh dan menandai deck selesai.
   function handleFinishAndDownload() {
-    // Simpan deck dengan status selesai.
     handleSaveDraft("selesai");
 
     setDownloadPhase("confirm");
     setIsDownloadOpen(true);
   }
 
-  // Mengambil node kartu yang masih terpasang di DOM.
   function getMountedCardNodes(): HTMLElement[] {
     return cardRefs.current.filter(
       (node): node is HTMLDivElement => node !== null && node.isConnected,
     );
   }
 
-  // Export deck menjadi PDF 9 kartu per halaman.
   async function handleExportPdf() {
     try {
       const nodes = getMountedCardNodes();
@@ -451,10 +397,8 @@ export default function EditorPage() {
     }
   }
 
-  // Export deck menjadi ZIP gambar high-res.
   async function handleExportZip() {
     try {
-      // Ambil elemen DOM kartu yang masih terpasang.
       const nodes = getMountedCardNodes();
 
       await exportDeckToZip(deckTitle, nodes);
@@ -465,22 +409,17 @@ export default function EditorPage() {
     }
   }
 
-  // Memperbarui state edit dan menyimpan riwayat.
   function updateEditState(nextState: EditState) {
-    // Menyimpan state sekarang ke riwayat undo.
     setPast((currentPast) => [...currentPast, editState]);
 
-    // Menghapus riwayat redo.
     setFuture([]);
 
-    // Mengatur state edit terbaru untuk kartu aktif.
     setEditStates((current) => ({
       ...current,
       [card.id]: nextState,
     }));
   }
 
-  // Membatalkan perubahan terakhir.
   function handleUndo() {
     if (past.length === 0) return;
 
@@ -494,7 +433,6 @@ export default function EditorPage() {
     }));
   }
 
-  // Mengulang perubahan yang dibatalkan.
   function handleRedo() {
     if (future.length === 0) return;
 
@@ -508,7 +446,6 @@ export default function EditorPage() {
     }));
   }
 
-  // Memperbarui teks kartu yang diklik pengguna.
   function handleUpdateText(
     field: "name" | "skillTitle" | "skillDescription",
     value: string,
@@ -556,7 +493,6 @@ export default function EditorPage() {
           onAddCard={handleAddCard}
         />
 
-        {/* Dua aksi edit */}
         {!isCompletedMode && (
           <div className="mt-4 grid w-full max-w-sm grid-cols-2 gap-2.5">
             <button
@@ -578,7 +514,6 @@ export default function EditorPage() {
         )}
       </div>
 
-      {/* Hidden render semua kartu untuk export */}
       <div
         aria-hidden="true"
         style={{
@@ -618,11 +553,9 @@ export default function EditorPage() {
         </div>
       </div>
 
-      {/* CTA bawah */}
       {!isCompletedMode && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-muted bg-surface/95 px-4 pb-4 pt-2.5 backdrop-blur-md">
           <div className="mx-auto flex max-w-md flex-col gap-2">
-            {/* Tombol simpan draft */}
             <button
               type="button"
               onClick={async () => {
@@ -645,7 +578,6 @@ export default function EditorPage() {
         </div>
       )}
 
-      {/* Sheet Foto & Gaya */}
       {openSheet === "photo" && (
         <PhotoStyleSheet
           card={card}
@@ -668,7 +600,6 @@ export default function EditorPage() {
         />
       )}
 
-      {/* Panel Edit */}
       {openSheet === "details" && (
         <CardEditSheet
           card={card}
@@ -687,7 +618,6 @@ export default function EditorPage() {
         />
       )}
 
-      {/* Menu deck */}
       {isMenuOpen && (
         <DeckMenu
           onClose={() => setIsMenuOpen(false)}
@@ -707,7 +637,6 @@ export default function EditorPage() {
         />
       )}
 
-      {/* Modal ubah nama */}
       {isRenameOpen && (
         <RenameDeckModal
           value={deckTitleInput}
@@ -717,7 +646,6 @@ export default function EditorPage() {
         />
       )}
 
-      {/* Modal unduh */}
       {isDownloadOpen && (
         <DownloadModal
           phase={downloadPhase}
@@ -728,7 +656,7 @@ export default function EditorPage() {
           }}
           onClose={() => setIsDownloadOpen(false)}
           onConfirm={() => {
-            completeFreeDeckDownload();
+            if (!completeFreeDeckDownload()) return;
             setDownloadPhase("ready");
           }}
           onExportPdf={handleExportPdf}
@@ -736,7 +664,6 @@ export default function EditorPage() {
         />
       )}
 
-      {/* Toast */}
       {toast && (
         <div
           role="status"

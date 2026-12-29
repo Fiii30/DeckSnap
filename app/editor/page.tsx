@@ -1,13 +1,9 @@
-// Import Suspense dari React.
 import { Suspense } from "react";
 
-// Mengimpor halaman Editor & Preview.
 import EditorPage from "@/components/Editor/EditorPage";
 
-// Route /editor menampilkan Editor.
 export default function EditorRoute() {
   return (
-    // Suspense menahan render Editor sampai query URL tersedia.
     <Suspense
       fallback={
         // Tampilan sementara saat Editor dimuat.

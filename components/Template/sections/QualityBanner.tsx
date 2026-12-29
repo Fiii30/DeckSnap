@@ -1,4 +1,3 @@
-// Banner informasi kualitas cetak.
 export default function QualityBanner() {
   return (
     <div className="mt-5 flex items-start gap-3 rounded-xl bg-surface-soft p-3.5">

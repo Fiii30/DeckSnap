@@ -1,10 +1,7 @@
-// Kunci produk pembayaran.
 export type ProductKey = "template" | "ai";
 
-// Status modal pembayaran.
 export type PaymentStatus = "pending" | "success" | "failed";
 
-// Tipe data produk.
 export type PaymentProduct = {
   key: ProductKey;
   title: string;
@@ -16,7 +13,6 @@ export type PaymentProduct = {
   icon: string;
 };
 
-// Data produk.
 export const PAYMENT_PRODUCTS: Record<ProductKey, PaymentProduct> = {
   template: {
     key: "template",

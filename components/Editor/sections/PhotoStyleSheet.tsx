@@ -1,13 +1,10 @@
 "use client";
 
-// Tipe Card.
 import type { Card } from "../data/editor-types";
 import { EDITOR_IMAGES } from "../data/editor-types";
 
-// Gaya AI.
 const AI_STYLES = ["Original", "Vektor", "Pixel", "Kartun", "Cat Air", "Komik"];
 
-// Props bottom sheet Foto & Gaya.
 type PhotoStyleSheetProps = {
   card: Card;
   photoTab: "foto" | "gaya";
@@ -28,22 +25,18 @@ type PhotoStyleSheetProps = {
   onCancelAi: () => void;
 };
 
-// Bottom sheet Foto & Gaya.
 export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
   
   const { cameraInputRef, galleryInputRef } = props;
   return (
-    // Overlay bottom sheet
     <div className="fixed inset-0 z-50 flex flex-col justify-end bg-ink/40 backdrop-blur-sm">
 
       <div className="flex max-h-screen flex-col overflow-hidden rounded-t-3xl border-t border-surface-muted bg-surface shadow-card-strong">
         
         <div className="mx-auto my-2 h-1 w-10 shrink-0 rounded-full bg-surface-muted" />
 
-        {/* Header sheet */}
         <div className="flex shrink-0 items-center justify-between border-b border-surface-muted px-5 pb-3">
           <div className="flex items-center gap-2.5">
-            {/* Gambar kartu aktif */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={props.card.image}
@@ -52,19 +45,16 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
             />
 
             <div>
-              {/* Judul sheet */}
               <h3 className="text-sm font-bold leading-tight text-ink">
                 Foto & Gaya
               </h3>
 
-              {/* Nama dan nomor kartu */}
               <p className="text-xs text-ink-muted">
                 {props.card.name.toUpperCase()} ({props.card.index})
               </p>
             </div>
           </div>
 
-          {/* Tombol tutup */}
           <button
             type="button"
             aria-label="Tutup Foto & Gaya"
@@ -75,10 +65,8 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
           </button>
         </div>
 
-        {/* Tab Foto dan Gaya AI */}
         <div className="shrink-0 px-5 pt-3">
           <div className="grid grid-cols-2 rounded-xl bg-surface-muted p-1">
-            {/* Tab Foto */}
             <button
               type="button"
               onClick={() => props.onChangeTab("foto")}
@@ -91,7 +79,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
               Foto
             </button>
 
-            {/* Tab Gaya AI */}
             <button
               type="button"
               onClick={() => props.onChangeTab("gaya")}
@@ -106,13 +93,10 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
           </div>
         </div>
 
-        {/* Isi tab */}
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
           {props.photoTab === "foto" ? (
             <>
-              {/* Pilihan sumber gambar */}
               <div className="grid grid-cols-2 gap-2.5">
-                {/* Tombol kamera */}
                 <button
                   type="button"
                   onClick={() => props.cameraInputRef.current?.click()}
@@ -125,7 +109,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                   <span className="text-xs text-ink-soft">Ambil foto baru</span>
                 </button>
 
-                {/* Tombol galeri atau file manager */}
                 <button
                   type="button"
                   onClick={() => props.galleryInputRef.current?.click()}
@@ -143,7 +126,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                 </button>
               </div>
 
-              {/* Input kamera */}
               <input
                 ref={cameraInputRef}
                 type="file"
@@ -153,7 +135,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                 className="hidden"
               />
 
-              {/* Input galeri atau file manager */}
               <input
                 ref={galleryInputRef}
                 type="file"
@@ -162,7 +143,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                 className="hidden"
               />
 
-              {/* Gaya template TCG */}
               <div>
                 <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-ink-muted">
                   Gaya Template TCG
@@ -211,7 +191,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                       key={style.key}
                       type="button"
                       onClick={() => {
-                        // Varian premium belum dapat dipakai pada prototype.
                         if (style.premium) {
                           alert(
                             "Prototype: varian TCG premium memerlukan Template Premium.",
@@ -219,7 +198,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                           return;
                         }
 
-                        // Memakai gambar varian gratis.
                         props.onSelectGalleryPhoto(style.image);
                       }}
                       className={`relative aspect-square overflow-hidden rounded-xl bg-surface-card shadow-button transition-all ${
@@ -228,7 +206,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                           : "hover:opacity-90"
                       }`}
                     >
-                      {/* Gambar varian template */}
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={style.image}
@@ -236,17 +213,14 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                         className="h-full w-full object-cover"
                       />
 
-                      {/* Nama varian */}
                       <span className="absolute inset-x-0 bottom-0 bg-ink/60 px-1 py-1 text-xs font-bold text-white">
                         {style.title}
                       </span>
 
-                      {/* Badge harga varian */}
                       <span className="absolute left-1 top-1 rounded bg-primary px-1.5 py-0.5 text-xs font-bold text-white">
                         {style.premium ? "Premium" : "Gratis"}
                       </span>
 
-                      {/* Overlay varian premium */}
                       {style.premium && (
                         <span className="absolute inset-0 flex items-center justify-center bg-ink/40 backdrop-blur-sm">
                           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-surface-card text-xs text-primary">
@@ -259,9 +233,7 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                 </div>
               </div>
 
-              {/* Aksi foto */}
               <div className="flex items-center justify-between pt-2">
-                {/* Tombol potong foto */}
                 <button
                   type="button"
                   onClick={() =>
@@ -272,7 +244,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                   ⛶ Potong Foto
                 </button>
 
-                {/* Tombol gambar bawaan */}
                 <button
                   type="button"
                   onClick={() => props.onSelectGalleryPhoto(EDITOR_IMAGES.card1)}
@@ -284,7 +255,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
             </>
           ) : (
             <>
-              {/* Kuota AI */}
               <div className="space-y-2 rounded-xl border border-surface-muted bg-surface-card p-3.5 shadow-button">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -300,7 +270,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                   </span>
                 </div>
 
-                {/* Progress kuota */}
                 <div className="h-2 w-full overflow-hidden rounded-full bg-surface-soft">
                   <div className="h-full w-7/12 rounded-full bg-primary" />
                 </div>
@@ -310,7 +279,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                 </p>
               </div>
 
-              {/* Pilihan gaya AI */}
               <div>
                 <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-ink-muted">
                   Pilih Filter / Gaya
@@ -336,7 +304,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                 </div>
               </div>
 
-              {/* Cakupan gaya */}
               <div className="flex items-center justify-between rounded-xl border border-surface-muted bg-surface-card p-2.5">
                 <div>
                   <span className="block text-xs font-bold text-ink">
@@ -350,7 +317,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                   </span>
                 </div>
 
-                {/* Toggle terapkan ke semua kartu */}
                 <label className="relative inline-flex cursor-pointer items-center">
                   <input
                     type="checkbox"
@@ -363,7 +329,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                 </label>
               </div>
 
-              {/* Tombol buat gaya AI */}
               <button
                 type="button"
                 onClick={props.onStartAi}
@@ -376,7 +341,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                   : "Buat Gaya AI"}
               </button>
 
-              {/* Pratinjau AI */}
               {props.isAiPreviewVisible && (
                 <div className="space-y-3 border-t border-surface-muted pt-3">
                   <span className="block text-xs font-bold uppercase tracking-wider text-ink-muted">
@@ -384,7 +348,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                   </span>
 
                   <div className="grid grid-cols-2 gap-2">
-                    {/* Gambar sebelum */}
                     <div className="relative aspect-video overflow-hidden rounded-lg border border-surface-muted">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -398,7 +361,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                       </span>
                     </div>
 
-                    {/* Gambar hasil AI */}
                     <div className="relative aspect-video overflow-hidden rounded-lg border-2 border-primary">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -413,7 +375,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
                     </div>
                   </div>
 
-                  {/* Aksi pratinjau */}
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -437,7 +398,6 @@ export default function PhotoStyleSheet(props: PhotoStyleSheetProps) {
           )}
         </div>
 
-        {/* Tombol selesai */}
         <div className="shrink-0 border-t border-surface-muted bg-surface-card p-4">
           <button
             type="button"

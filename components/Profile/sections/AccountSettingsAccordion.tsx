@@ -1,6 +1,5 @@
 "use client";
 
-// Props accordion pengaturan akun.
 type AccountSettingsAccordionProps = {
   displayName: string;
   isOpen: boolean;
@@ -13,7 +12,6 @@ type AccountSettingsAccordionProps = {
   onDeleteAccount: () => void;
 };
 
-// Accordion Pengaturan Akun.
 export default function AccountSettingsAccordion({
   displayName,
   isOpen,
@@ -27,7 +25,6 @@ export default function AccountSettingsAccordion({
 }: AccountSettingsAccordionProps) {
   return (
     <div className="overflow-hidden rounded-xl bg-surface-card shadow-card">
-      {/* Tombol accordion */}
       <button
         type="button"
         onClick={onToggle}
@@ -54,7 +51,6 @@ export default function AccountSettingsAccordion({
         </span>
       </button>
 
-      {/* Isi accordion */}
       {isOpen && (
         <div className="space-y-2 bg-surface-soft px-4 py-2">
           <div className="flex items-center justify-between py-2">

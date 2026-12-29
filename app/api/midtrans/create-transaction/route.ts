@@ -111,7 +111,6 @@ export async function POST(req: Request) {
 
     const orderId = `DS-${randomUUID()}`;
 
-    // Simpan transaksi sebelum membuat token Midtrans.
     const { error: insertError } = await admin.from("payments").insert({
       user_id: user.id,
       order_id: orderId,

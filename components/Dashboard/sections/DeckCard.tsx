@@ -1,14 +1,11 @@
-// Tipe Deck diimpor agar komponen tahu bentuk datanya.
 import type { Deck } from "../data/dashboard-types";
 
-// Props kartu deck.
 type DeckCardProps = {
   deck: Deck;
   onOpenDeck: (deck: Deck) => void;
   onOpenMenu: (deck: Deck) => void;
 };
 
-// Kartu satu deck pada grid Dashboard.
 export default function DeckCard({
   deck,
   onOpenDeck,
@@ -16,7 +13,6 @@ export default function DeckCard({
 }: DeckCardProps) {
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-xl bg-surface-card shadow-card transition-all duration-200 hover:shadow-card-strong">
-      {/* Cover deck */}
       <button
         type="button"
         onClick={() => onOpenDeck(deck)}
@@ -42,7 +38,6 @@ export default function DeckCard({
         </span>
       </button>
 
-      {/* Informasi deck */}
       <div className="flex grow flex-col justify-between p-3">
         <div className="flex items-start justify-between gap-1">
           <button

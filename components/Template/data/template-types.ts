@@ -1,7 +1,5 @@
-// Kunci template yang tersedia.
 export type TemplateKey = "tcg" | "fotocard" | "jqka" | "trivia";
 
-// Tipe data satu template.
 export type Template = {
   key: TemplateKey;
   title: string;
@@ -10,7 +8,6 @@ export type Template = {
   image: string;
 };
 
-// Daftar template DeckSnap.
 export const TEMPLATES: Template[] = [
   {
     key: "tcg",

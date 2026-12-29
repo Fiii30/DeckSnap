@@ -1,43 +1,32 @@
 "use client";
 
-// State untuk status tombol login.
 import { useState } from "react";
 
-// Client Supabase browser.
 import { createClient } from "@/lib/supabase/client";
 
-// Komponen-komponen kecil halaman Login.
 import LoginHeader from "./sections/LoginHeader";
 import LoginCardShowcase from "./sections/LoginCardShowcase";
 import GoogleLoginButton from "./sections/GoogleLoginButton";
 import LoginFooter from "./sections/LoginFooter";
 
-// Status tombol login.
 type LoginStatus = "idle" | "loading" | "success";
 
-// Halaman Login.
 export default function LoginPage() {
-  // Status awal tombol.
   const [status, setStatus] = useState<LoginStatus>("idle");
 
-  // Pesan error bila OAuth gagal dimulai.
   const [error, setError] = useState<string | null>(null);
 
-  // Login Google asli via Supabase.
   async function handleGoogleLogin() {
     if (status !== "idle") return;
 
     setStatus("loading");
     setError(null);
 
-    // Client Supabase.
     const supabase = createClient();
 
-    // Arahkan user ke Google untuk pilih akun.
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        // Setelah Google selesai, kembali ke route callback kita.
         redirectTo: `${window.location.origin}/auth/callback`,
         // Paksa Google selalu menampilkan pilihan akun.
         queryParams: {
@@ -46,7 +35,6 @@ export default function LoginPage() {
       },
     });
 
-    // Bila gagal memulai OAuth.
     if (error) {
       setError(error.message);
       setStatus("idle");
@@ -102,7 +90,6 @@ export default function LoginPage() {
             Aman & langsung siap bikin deck
           </p>
 
-          {/* Pesan error bila OAuth gagal dimulai */}
           {error && (
             <p className="mt-3 w-full rounded-lg bg-danger/10 px-4 py-2.5 text-center text-[11px] font-semibold text-danger">
               {error}

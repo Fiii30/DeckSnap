@@ -1,10 +1,8 @@
-// Props modal profil.
 type ProfileModalProps = {
   onClose: () => void;
   onLogout: () => void;
 };
 
-// Modal profil pengguna.
 export default function ProfileModal({ onClose, onLogout }: ProfileModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-dark/40 p-0 backdrop-blur-sm sm:items-center sm:p-4">
@@ -22,7 +20,6 @@ export default function ProfileModal({ onClose, onLogout }: ProfileModalProps) {
           </button>
         </div>
 
-        {/* Identitas */}
         <div className="mb-4 flex items-center gap-3.5 rounded-xl bg-surface-muted p-3.5">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-lg font-bold text-white">
             RP
@@ -34,7 +31,6 @@ export default function ProfileModal({ onClose, onLogout }: ProfileModalProps) {
           </div>
         </div>
 
-        {/* Akses */}
         <div className="mb-6 rounded-xl bg-surface-soft p-3.5">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold text-ink">Sisa Token Cetak</span>
@@ -50,7 +46,6 @@ export default function ProfileModal({ onClose, onLogout }: ProfileModalProps) {
           </p>
         </div>
 
-        {/* Menu */}
         <div className="space-y-2">
           <button
             type="button"

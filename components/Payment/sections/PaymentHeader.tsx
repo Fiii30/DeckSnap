@@ -1,9 +1,7 @@
-// Props header Pembayaran.
 type PaymentHeaderProps = {
   onBack: () => void;
 };
 
-// Header tetap halaman Pembayaran.
 export default function PaymentHeader({ onBack }: PaymentHeaderProps) {
   return (
     <header className="fixed inset-x-0 top-0 z-50 bg-surface/90 pt-4 shadow-button backdrop-blur-xl">

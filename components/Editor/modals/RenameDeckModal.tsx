@@ -1,4 +1,3 @@
-// Props modal ubah nama deck.
 type RenameDeckModalProps = {
   value: string;
   onChange: (value: string) => void;
@@ -6,7 +5,6 @@ type RenameDeckModalProps = {
   onSave: () => void;
 };
 
-// Modal ubah nama deck.
 export default function RenameDeckModal({
   value,
   onChange,

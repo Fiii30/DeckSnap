@@ -1,9 +1,7 @@
-// Props tombol buat deck.
 type CreateDeckButtonProps = {
   onClick: () => void;
 };
 
-// Tombol utama untuk membuat deck baru.
 export default function CreateDeckButton({ onClick }: CreateDeckButtonProps) {
   return (
     <button

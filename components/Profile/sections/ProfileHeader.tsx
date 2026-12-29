@@ -1,9 +1,7 @@
-// Props header Profil.
 type ProfileHeaderProps = {
   onBack: () => void;
 };
 
-// Header tetap halaman Profil.
 export default function ProfileHeader({ onBack }: ProfileHeaderProps) {
   return (
     <header className="fixed inset-x-0 top-0 z-50 bg-surface/90 pt-[env(safe-area-inset-top)] shadow-button backdrop-blur-xl">

@@ -1,11 +1,9 @@
-// Props header Editor.
 type EditorHeaderProps = {
   deckTitle: string;
   onBack: () => void;
   onOpenMenu: () => void;
 };
 
-// Header Editor & Preview.
 export default function EditorHeader({
   deckTitle,
   onBack,

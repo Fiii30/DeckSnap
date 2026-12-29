@@ -1,12 +1,9 @@
-// Tipe produk.
 import type { PaymentProduct } from "../data/payment-types";
 
-// Props rincian pembayaran.
 type PaymentSummaryProps = {
   product: PaymentProduct;
 };
 
-// Rincian pesanan dan total pembayaran.
 export default function PaymentSummary({ product }: PaymentSummaryProps) {
   return (
     <section className="mb-5">

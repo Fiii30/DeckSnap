@@ -1,7 +1,5 @@
-// Kunci template yang tersedia.
 export type TemplateStyleKey = "tcg" | "fotocard" | "jqka" | "trivia";
 
-// Tipe satu varian gaya kartu.
 export type TemplateStyle = {
   id: string;
   title: string;
@@ -9,7 +7,6 @@ export type TemplateStyle = {
   image: string;
 };
 
-// Konfigurasi varian untuk setiap template.
 export const TEMPLATE_STYLES: Record<TemplateStyleKey, TemplateStyle[]> = {
   tcg: [
     {

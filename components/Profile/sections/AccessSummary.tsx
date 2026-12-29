@@ -1,4 +1,3 @@
-// Props ringkasan akses.
 type AccessSummaryProps = {
   onTopUp: () => void;
   onOpenPremium: () => void;
@@ -6,7 +5,6 @@ type AccessSummaryProps = {
   isPremiumLoading: boolean;
 };
 
-// Ringkasan token dan hak akses.
 export default function AccessSummary({
   onOpenPremium,
   templatesUnlocked,
@@ -24,7 +22,6 @@ export default function AccessSummary({
         </span>
       </div>
 
-      {/* Token */}
       {/* <div className="flex items-center justify-between rounded-xl bg-surface-card p-4 shadow-card">
         <div className="flex items-center gap-2">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-muted text-lg text-primary">
@@ -48,7 +45,6 @@ export default function AccessSummary({
         </button>
       </div> */}
 
-      {/* Status akses */}
       <div className="grid grid-cols-2 gap-2">
         <div className="flex flex-col justify-between rounded-xl bg-surface-card p-2 shadow-card">
           <div role="button" onClick={onOpenPremium} className="cursor-default">
@@ -112,7 +108,6 @@ export default function AccessSummary({
         </div>
       </div>
 
-      {/* Catatan */}
       <div className="flex items-start gap-1.5 px-1">
         <span className="mt-0.5 text-sm text-ink-muted">ⓘ</span>
 

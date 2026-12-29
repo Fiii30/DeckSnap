@@ -1,4 +1,3 @@
-// Props modal unduh.
 type DownloadModalProps = {
   phase: "confirm" | "ready";
   deckCount: number;
@@ -9,7 +8,6 @@ type DownloadModalProps = {
   onExportZip: () => void | Promise<void>;
 };
 
-// Modal siapkan dan unduh deck.
 export default function DownloadModal({
   phase,
   deckCount,

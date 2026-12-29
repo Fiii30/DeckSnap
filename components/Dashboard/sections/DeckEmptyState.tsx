@@ -1,9 +1,7 @@
-// Props empty state.
 type DeckEmptyStateProps = {
   onCreateDeck: () => void;
 };
 
-// Tampilan ketika belum ada deck.
 export default function DeckEmptyState({ onCreateDeck }: DeckEmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl bg-surface-card px-4 py-12 text-center shadow-card">

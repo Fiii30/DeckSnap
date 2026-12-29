@@ -1,10 +1,8 @@
-// Props modal hapus akun.
 type DeleteAccountModalProps = {
   onCancel: () => void;
   onConfirm: () => void;
 };
 
-// Modal konfirmasi hapus akun.
 export default function DeleteAccountModal({
   onCancel,
   onConfirm,
