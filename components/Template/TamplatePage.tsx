@@ -38,8 +38,13 @@ export default function TemplatePage() {
     // Menandai template sebagai aktif.
     setSelectedTemplate(template.key);
 
-    // Template premium langsung membuka sheet pembelian.
-    if (template.isPremium) {
+    // Tunggu status premium selesai dimuat sebelum membuka sheet pembelian.
+    if (template.isPremium && isPremiumLoading) {
+      return;
+    }
+
+    // Template premium hanya membuka sheet pembelian bila belum terbuka.
+    if (template.isPremium && !templatesUnlocked) {
       setIsPremiumSheetOpen(true);
     }
   }
@@ -52,13 +57,18 @@ export default function TemplatePage() {
     // Berhenti bila template tidak ditemukan.
     if (!template) return;
 
-    // Template premium membuka sheet.
-    if (template.isPremium) {
+    // Tunggu status premium selesai dimuat sebelum memutuskan akses.
+    if (template.isPremium && isPremiumLoading) {
+      return;
+    }
+
+    // Template premium membuka sheet bila belum dimiliki.
+    if (template.isPremium && !templatesUnlocked) {
       setIsPremiumSheetOpen(true);
       return;
     }
 
-    // Template gratis masuk Editor dengan jenis template.
+    // Template gratis atau premium yang sudah terbuka masuk ke Editor.
     router.push(`/editor?template=${template.key}`);
   }
 

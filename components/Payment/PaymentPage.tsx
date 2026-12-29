@@ -54,7 +54,7 @@ export default function PaymentPage() {
       if (document.body.contains(script)) {
         document.body.removeChild(script);
       }
-    };
+     };
   }, []);
 
   useEffect(() => {

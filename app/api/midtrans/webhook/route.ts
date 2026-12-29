@@ -104,17 +104,30 @@ export async function POST(req: Request) {
       status = "pending";
     }
 
-    const { error: updateError } = await admin
-      .from("payments")
-      .update({
-        status,
-        paid_at: status === "paid" ? new Date().toISOString() : null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("order_id", payment.order_id)
-      .neq("status", "paid");
+    if (status === "paid") {
+      // Tandai paid dan aktifkan entitlement dalam satu transaksi atomik & idempoten.
+      const { error: grantError } = await admin.rpc(
+        "mark_payment_paid_and_grant_entitlement",
+        {
+          p_order_id: payment.order_id,
+          p_paid_at: new Date().toISOString(),
+        },
+      );
 
-    if (updateError) throw updateError;
+      if (grantError) throw grantError;
+    } else {
+      const { error: updateError } = await admin
+        .from("payments")
+        .update({
+          status,
+          paid_at: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("order_id", payment.order_id)
+        .neq("status", "paid");
+
+      if (updateError) throw updateError;
+    }
 
     return NextResponse.json({ received: true });
   } catch (error) {
