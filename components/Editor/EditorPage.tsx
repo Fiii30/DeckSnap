@@ -1,7 +1,7 @@
 "use client";
 
 // State untuk deck, kartu aktif, sheet, modal, dan AI.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Router dan hook query URL dari App Router.
 import { useRouter, useSearchParams } from "next/navigation";
@@ -48,7 +48,7 @@ const initialEditState: EditState = {
   saturation: 100,
 };
 
-// Membaca hasil edit kartu dari localStorage.
+// Membaca hasil edit kartu lama dari localStorage (fallback draft lama).
 function loadEditState(cardId: string): EditState {
   // localStorage hanya tersedia di browser.
   if (typeof window === "undefined") {
@@ -63,8 +63,12 @@ function loadEditState(cardId: string): EditState {
     return initialEditState;
   }
 
-  // Mengubah JSON menjadi objek EditState.
-  return JSON.parse(saved) as EditState;
+  // Mengubah JSON menjadi objek EditState dengan pengaman error.
+  try {
+    return JSON.parse(saved) as EditState;
+  } catch {
+    return initialEditState;
+  }
 }
 
 // Halaman Editor & Preview.
@@ -118,10 +122,13 @@ export default function EditorPage() {
   // Pesan toast.
   const [toast, setToast] = useState<string | null>(null);
 
-  // State edit kartu aktif; dibaca dari localStorage saat pertama render.
-  const [editState, setEditState] = useState<EditState>(() =>
-    loadEditState(card.id),
+  // State edit semua kartu di deck (key: card.id).
+  const [editStates, setEditStates] = useState<Record<string, DraftEditState>>(
+    {},
   );
+
+  // State edit kartu aktif.
+  const editState: EditState = editStates[card.id] ?? initialEditState;
 
   // Riwayat untuk undo.
   const [past, setPast] = useState<EditState[]>([]);
@@ -137,6 +144,49 @@ export default function EditorPage() {
 
   // Menandai apakah ini draft lama atau deck baru.
   const [currentDraftId, setCurrentDraftId] = useState(draftId);
+
+  // Memuat draft tersimpan saat dibuka lewat ?deckId=...
+  useEffect(() => {
+    if (!draftId) return;
+
+    let cancelled = false;
+
+    queueMicrotask(() => {
+      if (cancelled) return;
+
+      const draft = getDraftById(draftId);
+
+      if (!draft) {
+        setCurrentDraftId("");
+        setToast("Draft tidak ditemukan");
+        if (toastTimer.current) clearTimeout(toastTimer.current);
+        toastTimer.current = setTimeout(() => setToast(null), 2800);
+        return;
+      }
+
+      const loadedCards =
+        draft.cards.length > 0 ? (draft.cards as Card[]) : INITIAL_DECK;
+
+      const loadedEditStates: Record<string, DraftEditState> = {};
+      for (const loadedCard of loadedCards) {
+        loadedEditStates[loadedCard.id] =
+          draft.editStates?.[loadedCard.id] ?? loadEditState(loadedCard.id);
+      }
+
+      setDeck(loadedCards);
+      setActiveIndex(0);
+      setDeckTitle(draft.title);
+      setDeckTitleInput(draft.title);
+      setEditStates(loadedEditStates);
+      setCurrentDraftId(draft.id);
+      setPast([]);
+      setFuture([]);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [draftId]);
 
   // Ref untuk menampung elemen DOM tiap kartu (untuk export).
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -165,15 +215,19 @@ export default function EditorPage() {
   function handleSaveDraft(status: "draft" | "selesai" = "draft") {
     const id = currentDraftId || `deck-${crypto.randomUUID()}`;
 
+    // Simpan hasil edit untuk seluruh kartu di dalam deck.
+    const allEditStates: Record<string, DraftEditState> = {};
+    for (const deckCard of deck) {
+      allEditStates[deckCard.id] = editStates[deckCard.id] ?? initialEditState;
+    }
+
     const draft: DeckDraft = {
       id,
       title: deckTitle,
       templateKey,
       status,
       cards: deck,
-      editStates: {
-        [card.id]: editState,
-      },
+      editStates: allEditStates,
       updatedAt: new Date().toISOString(),
     };
 
@@ -187,13 +241,10 @@ export default function EditorPage() {
     );
   }
 
-  // Memilih kartu dan memuat hasil editnya.
+  // Memilih kartu dan mereset riwayat undo/redo.
   function selectCard(index: number) {
     // Menentukan kartu aktif.
     setActiveIndex(index);
-
-    // Memuat filter dan adjustment milik kartu tersebut.
-    setEditState(loadEditState(deck[index].id));
 
     // Menghapus riwayat undo dan redo.
     setPast([]);
@@ -352,11 +403,16 @@ export default function EditorPage() {
     const nextActiveIndex = Math.max(0, activeIndex - 1);
 
     // Perbarui deck dan kartu aktif.
+    const removedCardId = deck[activeIndex].id;
     setDeck(updatedDeck);
     setActiveIndex(nextActiveIndex);
 
-    // Muat ulang hasil edit kartu yang sekarang aktif.
-    setEditState(loadEditState(updatedDeck[nextActiveIndex].id));
+    // Hapus state edit kartu yang dihapus.
+    setEditStates((current) => {
+      const next = { ...current };
+      delete next[removedCardId];
+      return next;
+    });
 
     // Reset riwayat undo/redo.
     setPast([]);
@@ -417,11 +473,11 @@ export default function EditorPage() {
     // Menghapus riwayat redo.
     setFuture([]);
 
-    // Mengatur state edit terbaru.
-    setEditState(nextState);
-
-    // Menyimpan hasil edit ke localStorage.
-    localStorage.setItem(`decksnap-edit-${card.id}`, JSON.stringify(nextState));
+    // Mengatur state edit terbaru untuk kartu aktif.
+    setEditStates((current) => ({
+      ...current,
+      [card.id]: nextState,
+    }));
   }
 
   // Membatalkan perubahan terakhir.
@@ -432,7 +488,10 @@ export default function EditorPage() {
 
     setFuture((currentFuture) => [editState, ...currentFuture]);
     setPast((currentPast) => currentPast.slice(0, -1));
-    setEditState(previousState);
+    setEditStates((current) => ({
+      ...current,
+      [card.id]: previousState,
+    }));
   }
 
   // Mengulang perubahan yang dibatalkan.
@@ -443,7 +502,10 @@ export default function EditorPage() {
 
     setPast((currentPast) => [...currentPast, editState]);
     setFuture((currentFuture) => currentFuture.slice(1));
-    setEditState(nextState);
+    setEditStates((current) => ({
+      ...current,
+      [card.id]: nextState,
+    }));
   }
 
   // Memperbarui teks kartu yang diklik pengguna.
@@ -548,7 +610,7 @@ export default function EditorPage() {
               <CardPreview
                 card={exportCard}
                 templateKey={templateKey}
-                editState={loadEditState(exportCard.id)}
+                editState={editStates[exportCard.id] ?? initialEditState}
                 onEditText={() => {}}
               />
             </div>
