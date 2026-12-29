@@ -29,7 +29,7 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const protectedRoutes = ["/editor", "/profile"];
+  const protectedRoutes = ["/editor", "/profile", "/payment", "/template"];
 
   if (!user && protectedRoutes.some((route) => request.nextUrl.pathname.startsWith(route))) {
     return NextResponse.redirect(new URL("/login", request.url));

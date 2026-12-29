@@ -1,5 +1,17 @@
 import { NextResponse } from "next/server";
 
+import { createClient } from "@/lib/supabase/server";
+
+const ALLOWED_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+]);
+
+// Batas maksimal base64 (~4 MB gambar).
+const MAX_IMAGE_BASE64_LENGTH = 5_600_000;
+
 type CardRarity = "COMMON" | "RARE" | "SUPER RARE" | "ULTRA RARE";
 
 function normalizeRarity(value: unknown): CardRarity {
@@ -39,17 +51,59 @@ Aturan:
 
 export async function POST(request: Request) {
   try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json(
+        { error: "Silakan login terlebih dahulu." },
+        { status: 401 },
+      );
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      console.error("GEMINI_API_KEY belum diatur.");
+      return NextResponse.json(
+        { error: "Layanan AI belum dikonfigurasi." },
+        { status: 500 },
+      );
+    }
+
     const body = await request.json();
 
     const { imageBase64, mimeType } = body as {
-      imageBase64: string;
-      mimeType: string;
+      imageBase64?: unknown;
+      mimeType?: unknown;
     };
 
-    if (!imageBase64 || !mimeType) {
+    if (
+      typeof imageBase64 !== "string" ||
+      typeof mimeType !== "string" ||
+      !imageBase64 ||
+      !mimeType
+    ) {
       return NextResponse.json(
         { error: "imageBase64 dan mimeType wajib diisi" },
         { status: 400 },
+      );
+    }
+
+    if (!ALLOWED_MIME_TYPES.has(mimeType)) {
+      return NextResponse.json(
+        { error: "Format gambar tidak didukung" },
+        { status: 400 },
+      );
+    }
+
+    if (imageBase64.length > MAX_IMAGE_BASE64_LENGTH) {
+      return NextResponse.json(
+        { error: "Ukuran gambar terlalu besar (maks. 4 MB)" },
+        { status: 413 },
       );
     }
 
@@ -71,7 +125,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${process.env.GEMINI_API_KEY}`;
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${apiKey}`;
     const requestBody = JSON.stringify({
       contents: [
         {
