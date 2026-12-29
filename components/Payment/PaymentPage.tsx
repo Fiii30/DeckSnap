@@ -37,17 +37,23 @@ export default function PaymentPage() {
 
   // Load snap.js Midtrans.
   useEffect(() => {
+    const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
+
+    if (!clientKey) {
+      console.error("NEXT_PUBLIC_MIDTRANS_CLIENT_KEY belum diatur.");
+      return;
+    }
+
     const script = document.createElement("script");
     script.src = "https://app.sandbox.midtrans.com/snap/snap.js";
-    script.setAttribute(
-      "data-client-key",
-      process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY!,
-    );
+    script.setAttribute("data-client-key", clientKey);
     script.async = true;
     document.body.appendChild(script);
 
     return () => {
-      document.body.removeChild(script);
+      if (document.body.contains(script)) {
+        document.body.removeChild(script);
+      }
     };
   }, []);
 
@@ -103,7 +109,7 @@ export default function PaymentPage() {
           Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
-          productKey: "templates",
+          productKey: activeProduct === "ai" ? "ai" : "templates",
         }),
       });
 

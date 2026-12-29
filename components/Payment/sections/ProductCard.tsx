@@ -45,7 +45,11 @@ export default function ProductCard({ product }: ProductCardProps) {
         <div className="mt-4 flex items-baseline justify-between border-t border-surface-soft pt-3">
           <div className="flex items-center gap-1 text-ink-soft">
             <span className="text-primary">✓</span>
-            <span className="text-xs font-bold">Per Bulan</span>
+            <span className="text-xs font-bold">
+              {product.key === "template"
+                ? "Permanent"
+                : "Monthly"}
+            </span>
           </div>
 
           <span className="text-xl font-extrabold leading-7 text-ink">

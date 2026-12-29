@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 
-import { useTemplatePremium } from "@/lib/hooks/useTemplatePremium";
+import { usePremium } from "@/lib/hooks/usePremium";
 
 // Komponen Profil yang sudah dipisah.
 import ProfileHeader from "./sections/ProfileHeader";
@@ -47,7 +47,7 @@ export default function ProfilePage() {
     templatesUnlocked,
     isLoading: isPremiumLoading,
     error: premiumError,
-  } = useTemplatePremium();
+  } = usePremium();
 
   // Ambil data user saat halaman dibuka.
   useEffect(() => {

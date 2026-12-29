@@ -16,7 +16,7 @@ import PremiumSheet from "./modals/PremiumSheet";
 import type { Template } from "./data/template-types";
 import { TEMPLATES } from "./data/template-types";
 
-import { useTemplatePremium } from "@/lib/hooks/useTemplatePremium";
+import { usePremium } from "@/lib/hooks/usePremium";
 
 // Halaman Pilih Template.
 export default function TemplatePage() {
@@ -30,10 +30,8 @@ export default function TemplatePage() {
   // Bottom sheet premium.
   const [isPremiumSheetOpen, setIsPremiumSheetOpen] = useState(false);
 
-  const {
-    templatesUnlocked,
-    isLoading: isPremiumLoading,
-  } = useTemplatePremium();
+  const { templatesUnlocked, isLoading: isPremiumLoading } =
+    usePremium();
 
   // Memilih template tanpa langsung pindah halaman.
   function handleSelectTemplate(template: Template) {

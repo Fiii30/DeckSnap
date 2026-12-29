@@ -4,10 +4,20 @@ import { useEffect, useState } from "react";
 
 import { createClient } from "@/lib/supabase/client";
 
-export function useTemplatePremium() {
-  const [templatesUnlocked, setTemplatesUnlocked] = useState(false);
+type PremiumState = {
+  permanentTemplates: boolean;
+  aiStyleExpiresAt: string | null;
+};
+
+export function usePremium() {
+  const [premium, setPremium] = useState<PremiumState>({
+    permanentTemplates: false,
+    aiStyleExpiresAt: null,
+  });
+
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currentTime, setCurrentTime] = useState(0);
 
   useEffect(() => {
     const supabase = createClient();
@@ -29,33 +39,45 @@ export function useTemplatePremium() {
 
         if (!user) {
           if (!cancelled) {
-            setTemplatesUnlocked(false);
+            setPremium({
+              permanentTemplates: false,
+              aiStyleExpiresAt: null,
+            });
             setError(null);
           }
+
           return;
         }
 
         const { data, error: queryError } = await supabase
           .from("user_entitlements")
-          .select("templates_unlocked")
+          .select("templates_unlocked, ai_style_expires_at")
           .eq("user_id", user.id)
           .maybeSingle();
 
         if (queryError) throw queryError;
 
         if (!cancelled) {
-          setTemplatesUnlocked(data?.templates_unlocked === true);
+          setPremium({
+            permanentTemplates: data?.templates_unlocked === true,
+            aiStyleExpiresAt: data?.ai_style_expires_at ?? null,
+          });
           setError(null);
         }
       } catch {
         if (!cancelled) {
-          setTemplatesUnlocked(false);
+          // Gagal membaca status: jangan memberikan akses baru.
+          setPremium({
+            permanentTemplates: false,
+            aiStyleExpiresAt: null,
+          });
           setError("Status Premium belum bisa dimuat.");
         }
       } finally {
         running = false;
 
         if (!cancelled) {
+          setCurrentTime(Date.now());
           setIsLoading(false);
         }
       }
@@ -63,8 +85,9 @@ export function useTemplatePremium() {
 
     void loadPremium();
 
-    // Menunggu webhook yang mungkin datang setelah popup sukses.
     const interval = window.setInterval(() => {
+      setCurrentTime(Date.now());
+
       if (document.visibilityState === "visible") {
         void loadPremium();
       }
@@ -83,8 +106,21 @@ export function useTemplatePremium() {
     };
   }, []);
 
+  const aiStyleActive =
+    currentTime > 0 &&
+    premium.aiStyleExpiresAt !== null &&
+    Date.parse(premium.aiStyleExpiresAt) > currentTime;
+
+  const templatesUnlocked = premium.permanentTemplates || aiStyleActive;
+
+  const isPremium = premium.permanentTemplates || aiStyleActive;
+
   return {
+    isPremium,
     templatesUnlocked,
+    permanentTemplates: premium.permanentTemplates,
+    aiStyleActive,
+    aiStyleExpiresAt: premium.aiStyleExpiresAt,
     isLoading,
     error,
   };

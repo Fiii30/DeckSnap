@@ -51,12 +51,8 @@ export default function DashboardHeader({
           onClick={onOpenProfile}
           className="flex items-center gap-2 rounded-full bg-surface-muted p-1 pl-2.5 transition-transform active:scale-95"
         >
-          <span className="flex items-center gap-1.5 text-xs font-semibold">
-            ◎ 12
-          </span>
-
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
-            RP
+            DS
           </span>
         </button>
 

@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const runtime = "nodejs";
-
 export async function POST(req: Request) {
   try {
     const body = await req.json();

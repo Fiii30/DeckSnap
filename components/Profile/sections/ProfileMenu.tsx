@@ -16,7 +16,7 @@ export default function ProfileMenu({
       key: "purchases",
       icon: "🧾",
       label: "Pembelian Saya",
-      detail: "3 Transaksi",
+      detail: "",
       onClick: onOpenPurchases,
     },
     {

@@ -3,14 +3,30 @@ import { NextResponse } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const runtime = "nodejs";
+function getProducts() {
+  const templatePrice = Number(process.env.TEMPLATE_PREMIUM_PRICE);
+  const aiPrice = Number(process.env.AI_STYLE_MONTHLY_PRICE);
 
-// Sesuaikan dengan harga paket template milikmu.
-const TEMPLATE_PRODUCT = {
-  key: "templates",
-  name: "DeckSnap - Semua Template",
-  price: 29000,
-};
+  if (
+    !Number.isSafeInteger(templatePrice) ||
+    templatePrice <= 0 ||
+    !Number.isSafeInteger(aiPrice) ||
+    aiPrice <= 0
+  ) {
+    throw new Error("Harga produk backend belum dikonfigurasi.");
+  }
+
+  return {
+    templates: {
+      name: "DeckSnap Template Premium - Permanen",
+      price: templatePrice,
+    },
+    ai: {
+      name: "DeckSnap AI Style - 1 Bulan",
+      price: aiPrice,
+    },
+  };
+}
 
 export async function POST(req: Request) {
   try {
@@ -35,7 +51,6 @@ export async function POST(req: Request) {
 
     const admin = createAdminClient();
 
-    // Validasi token ke Supabase, bukan percaya user_id dari browser.
     const {
       data: { user },
       error: authError,
@@ -50,30 +65,35 @@ export async function POST(req: Request) {
 
     const body = await req.json();
 
-    if (body.productKey !== TEMPLATE_PRODUCT.key) {
+    if (body.productKey !== "templates" && body.productKey !== "ai") {
       return NextResponse.json(
-        { error: "Saat ini hanya paket template yang tersedia." },
+        { error: "Produk tidak tersedia." },
         { status: 400 },
       );
     }
 
-    const { data: entitlement, error: entitlementError } = await admin
-      .from("user_entitlements")
-      .select("templates_unlocked")
-      .eq("user_id", user.id)
-      .maybeSingle();
+    const productKey: "templates" | "ai" = body.productKey;
+    const product = getProducts()[productKey];
 
-    if (entitlementError) throw entitlementError;
+    // Cegah membeli ulang hak template permanen.
+    if (productKey === "templates") {
+      const { data: entitlement, error } = await admin
+        .from("user_entitlements")
+        .select("templates_unlocked")
+        .eq("user_id", user.id)
+        .maybeSingle();
 
-    if (entitlement?.templates_unlocked) {
-      return NextResponse.json(
-        { error: "Semua template sudah terbuka untuk akun ini." },
-        { status: 409 },
-      );
+      if (error) throw error;
+
+      if (entitlement?.templates_unlocked) {
+        return NextResponse.json(
+          { error: "Template Premium permanen sudah kamu miliki." },
+          { status: 409 },
+        );
+      }
     }
 
-    // Menangani akun lama yang belum mempunyai profiles.
-    // Tidak menimpa data profile yang sudah ada.
+    // Lengkapi profile akun lama jika belum ada.
     const { error: profileError } = await admin.from("profiles").upsert(
       {
         id: user.id,
@@ -91,18 +111,26 @@ export async function POST(req: Request) {
 
     const orderId = `DS-${randomUUID()}`;
 
-    // Simpan sebelum menghubungi Midtrans.
+    // Simpan transaksi sebelum membuat token Midtrans.
     const { error: insertError } = await admin.from("payments").insert({
       user_id: user.id,
       order_id: orderId,
-      product_key: TEMPLATE_PRODUCT.key,
-      gross_amount: TEMPLATE_PRODUCT.price,
+      product_key: productKey,
+      gross_amount: product.price,
       status: "pending",
     });
 
     if (insertError) throw insertError;
 
-    const midtransResponse = await fetch(
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+
+    if (!appUrl) {
+      throw new Error("NEXT_PUBLIC_APP_URL belum diatur.");
+    }
+
+    const finishUrl = new URL("/profile", appUrl).toString();
+
+    const response = await fetch(
       "https://app.sandbox.midtrans.com/snap/v1/transactions",
       {
         method: "POST",
@@ -116,16 +144,18 @@ export async function POST(req: Request) {
         body: JSON.stringify({
           transaction_details: {
             order_id: orderId,
-            gross_amount: TEMPLATE_PRODUCT.price,
+            gross_amount: product.price,
           },
+
           item_details: [
             {
-              id: TEMPLATE_PRODUCT.key,
-              name: TEMPLATE_PRODUCT.name,
-              price: TEMPLATE_PRODUCT.price,
+              id: productKey,
+              name: product.name,
+              price: product.price,
               quantity: 1,
             },
           ],
+
           customer_details: {
             first_name:
               user.user_metadata?.full_name ??
@@ -133,14 +163,18 @@ export async function POST(req: Request) {
               "Pengguna DeckSnap",
             email: user.email,
           },
+
+          callbacks: {
+            finish: finishUrl,
+          },
         }),
         cache: "no-store",
       },
     );
 
-    const transaction = await midtransResponse.json();
+    const transaction = await response.json();
 
-    if (!midtransResponse.ok || typeof transaction.token !== "string") {
+    if (!response.ok || typeof transaction.token !== "string") {
       const { error: updateError } = await admin
         .from("payments")
         .update({
@@ -151,7 +185,7 @@ export async function POST(req: Request) {
 
       if (updateError) throw updateError;
 
-      console.error("Midtrans create transaction:", transaction);
+      console.error("Midtrans create error:", transaction);
 
       return NextResponse.json(
         { error: "Gagal membuat transaksi Midtrans." },
@@ -174,10 +208,10 @@ export async function POST(req: Request) {
       orderId,
     });
   } catch (error) {
-    console.error("Create payment error:", error);
+    console.error("Create transaction error:", error);
 
     return NextResponse.json(
-      { error: "Gagal memproses pembayaran. Coba lagi nanti." },
+      { error: "Gagal memproses transaksi." },
       { status: 500 },
     );
   }
