@@ -20,9 +20,9 @@ import DeleteAccountModal from "./modals/DeleteAccountModal";
 export default function ProfilePage() {
   const router = useRouter();
 
-  const [displayName, setDisplayName] = useState("Wafi");
+  const [displayName, setDisplayName] = useState("Memuat...");
 
-  const [nameInput, setNameInput] = useState("Wafi");
+  const [nameInput, setNameInput] = useState("");
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
@@ -35,26 +35,85 @@ export default function ProfilePage() {
 
   const {
     templatesUnlocked,
+    permanentTemplates,
+    aiStyleActive,
+    aiStyleExpiresAt,
     isLoading: isPremiumLoading,
     error: premiumError,
   } = usePremium();
 
   useEffect(() => {
-    async function getUser() {
+    let cancelled = false;
+
+    async function loadUserProfile() {
       const supabase = createClient();
       const { data } = await supabase.auth.getUser();
-      setUser(data.user);
+      const currentUser = data.user;
+
+      if (cancelled) return;
+
+      setUser(currentUser);
+
+      if (!currentUser) {
+        setDisplayName("Pengguna");
+        setNameInput("Pengguna");
+        return;
+      }
+
+      const metadataName =
+        (currentUser.user_metadata?.full_name as string | undefined) ??
+        (currentUser.user_metadata?.name as string | undefined) ??
+        currentUser.email?.split("@")[0] ??
+        "Pengguna";
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", currentUser.id)
+        .maybeSingle();
+
+      if (cancelled) return;
+
+      const resolvedName = profile?.full_name?.trim() || metadataName;
+      setDisplayName(resolvedName);
+      setNameInput(resolvedName);
     }
-    getUser();
+
+    void loadUserProfile();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  function handleSaveName() {
+  async function handleSaveName() {
     const newName = nameInput.trim();
 
-    if (newName) {
-      setDisplayName(newName);
+    if (!newName || !user) {
+      setIsEditNameOpen(false);
+      return;
     }
 
+    const supabase = createClient();
+
+    const { error: authError } = await supabase.auth.updateUser({
+      data: { full_name: newName },
+    });
+
+    const { error: profileError } = await supabase
+      .from("profiles")
+      .update({
+        full_name: newName,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", user.id);
+
+    if (authError || profileError) {
+      alert("Gagal menyimpan nama baru. Silakan coba lagi.");
+      return;
+    }
+
+    setDisplayName(newName);
     setIsEditNameOpen(false);
   }
 
@@ -79,7 +138,11 @@ export default function ProfilePage() {
           }
           onOpenPremium={() => router.push("/payment")}
           templatesUnlocked={templatesUnlocked}
+          permanentTemplates={permanentTemplates}
+          aiStyleActive={aiStyleActive}
+          aiStyleExpiresAt={aiStyleExpiresAt}
           isPremiumLoading={isPremiumLoading}
+          premiumError={premiumError}
         />
 
         <ProfileMenu

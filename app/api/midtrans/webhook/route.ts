@@ -38,10 +38,13 @@ export async function POST(req: Request) {
 
     // Jangan percaya status dari body webhook.
     // Ambil status langsung dari Midtrans menggunakan Server Key.
+    const isProduction = process.env.MIDTRANS_IS_PRODUCTION === "true";
+    const apiBaseUrl = isProduction
+      ? "https://api.midtrans.com"
+      : "https://api.sandbox.midtrans.com";
+
     const statusResponse = await fetch(
-      `https://api.sandbox.midtrans.com/v2/${encodeURIComponent(
-        payment.order_id,
-      )}/status`,
+      `${apiBaseUrl}/v2/${encodeURIComponent(payment.order_id)}/status`,
       {
         headers: {
           Accept: "application/json",

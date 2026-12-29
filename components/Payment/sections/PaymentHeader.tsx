@@ -1,8 +1,9 @@
 type PaymentHeaderProps = {
+  initials: string;
   onBack: () => void;
 };
 
-export default function PaymentHeader({ onBack }: PaymentHeaderProps) {
+export default function PaymentHeader({ initials, onBack }: PaymentHeaderProps) {
   return (
     <header className="fixed inset-x-0 top-0 z-50 bg-surface/90 pt-4 shadow-button backdrop-blur-xl">
       <div className="relative flex h-16 items-center justify-between px-4">
@@ -37,7 +38,7 @@ export default function PaymentHeader({ onBack }: PaymentHeaderProps) {
 
         <div className="z-10 flex h-11 w-11 items-center justify-end">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
-            RP
+            {initials}
           </div>
         </div>
       </div>

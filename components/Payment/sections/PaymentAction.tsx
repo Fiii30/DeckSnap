@@ -1,12 +1,18 @@
-import type { PaymentProduct } from "../data/payment-types";
+import { formatRupiah, type PaymentProduct } from "../data/payment-types";
 
 type PaymentActionProps = {
   product: PaymentProduct;
+  isProcessing?: boolean;
+  disabled?: boolean;
+  disabledLabel?: string;
   onContinue: () => void;
 };
 
 export default function PaymentAction({
   product,
+  isProcessing = false,
+  disabled = false,
+  disabledLabel,
   onContinue,
 }: PaymentActionProps) {
   const methods = [
@@ -18,24 +24,35 @@ export default function PaymentAction({
     "BRI / BNI",
   ];
 
+  const isDisabled = disabled || isProcessing;
+
   return (
     <section className="mb-6 space-y-4">
       <button
         type="button"
+        disabled={isDisabled}
         onClick={onContinue}
-        className="flex w-full items-center justify-between rounded-xl bg-primary px-4 py-3.5 text-white shadow-button transition-all hover:bg-primary-deep active:scale-[0.99]"
+        className="flex w-full items-center justify-between rounded-xl bg-primary px-4 py-3.5 text-white shadow-button transition-all hover:bg-primary-deep active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span className="flex items-center gap-2">
-          <span>🔒</span>
-          <span className="text-base font-bold">Lanjut Bayar</span>
+          <span>{isProcessing ? "…" : disabled ? "✓" : "🔒"}</span>
+          <span className="text-base font-bold">
+            {isProcessing
+              ? "Memproses Pembayaran..."
+              : disabled && disabledLabel
+                ? disabledLabel
+                : "Lanjut Bayar"}
+          </span>
         </span>
 
-        <span className="flex items-center gap-1.5">
-          <span className="text-sm font-semibold opacity-90">
-            Rp{product.price}
+        {!disabled && (
+          <span className="flex items-center gap-1.5">
+            <span className="text-sm font-semibold opacity-90">
+              {formatRupiah(product.price)}
+            </span>
+            <span>→</span>
           </span>
-          <span>→</span>
-        </span>
+        )}
       </button>
 
       <div className="rounded-xl bg-surface-soft p-3.5 text-center shadow-button">

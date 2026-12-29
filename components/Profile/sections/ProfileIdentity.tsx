@@ -1,23 +1,44 @@
+import { useState } from "react";
 import type { User } from "@supabase/supabase-js";
+
 type ProfileIdentityProps = {
   displayName: string;
   user: User | null;
 };
 
+function getInitials(name: string): string {
+  const cleaned = name.trim();
+  if (!cleaned || cleaned === "Memuat...") return "DS";
+  const parts = cleaned.split(/\s+/).slice(0, 2);
+  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "DS";
+}
+
 export default function ProfileIdentity({
   displayName,
   user,
 }: ProfileIdentityProps) {
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  const avatarUrl =
+    typeof user?.user_metadata?.avatar_url === "string"
+      ? user.user_metadata.avatar_url
+      : null;
+
   return (
     <section className="relative flex flex-col items-center overflow-hidden rounded-xl bg-surface-card p-4 text-center shadow-card">
       <div className="relative mb-2">
-        <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-surface-muted shadow-inner">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBzlxH8wjLISssDYUnByvAUZ2K8_B7yG3bherZwO5iglEXQXYhLdwtNm1U-_Dx8pVMgjAMZJi1w1KSQI9ukXce2CAHyPBY91pMUbEYFJzA6klmL5QEH-wPRGfrlH_7u2ypsqio2uv_AR5Iz352k0AmGnyhMEu_oUSFFh2I5drPzAbUGDfI2PHw5ZgyYsrBizDO-5shhjDcw8EVufTiMCA9-FL_hGDOppFAmkG6MkClbrgyz5LYeVPov"
-            alt="Foto profil Default"
-            className="h-full w-full object-cover"
-          />
+        <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-primary text-2xl font-bold text-white shadow-inner">
+          {avatarUrl && !avatarFailed ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={avatarUrl}
+              alt={`Foto profil ${displayName}`}
+              onError={() => setAvatarFailed(true)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span aria-hidden="true">{getInitials(displayName)}</span>
+          )}
         </div>
 
         <div className="absolute bottom-0 right-0 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-xs text-white shadow-button">

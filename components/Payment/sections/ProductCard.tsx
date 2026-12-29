@@ -1,10 +1,12 @@
-import type { PaymentProduct } from "../data/payment-types";
+import { formatRupiah, type PaymentProduct } from "../data/payment-types";
 
 type ProductCardProps = {
   product: PaymentProduct;
 };
 
 export default function ProductCard({ product }: ProductCardProps) {
+  const isPermanent = product.key === "template";
+
   return (
     <section className="mb-5">
       <div className="relative overflow-hidden rounded-xl bg-surface-card p-4 shadow-card">
@@ -20,8 +22,8 @@ export default function ProductCard({ product }: ProductCardProps) {
                   {product.title}
                 </h2>
 
-                <span className="shrink-0 rounded-full bg-surface-hover px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-ink">
-                  Berlangganan
+                <span className="shrink-0 rounded-full bg-surface-muted px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-ink">
+                  {isPermanent ? "Sekali Bayar" : "1 Bulan"}
                 </span>
               </div>
 
@@ -42,14 +44,12 @@ export default function ProductCard({ product }: ProductCardProps) {
           <div className="flex items-center gap-1 text-ink-soft">
             <span className="text-primary">✓</span>
             <span className="text-xs font-bold">
-              {product.key === "template"
-                ? "Permanent"
-                : "Monthly"}
+              {isPermanent ? "Akses Permanen" : "Aktif 1 Bulan"}
             </span>
           </div>
 
           <span className="text-xl font-extrabold leading-7 text-ink">
-            Rp{product.price}
+            {formatRupiah(product.price)}
           </span>
         </div>
       </div>

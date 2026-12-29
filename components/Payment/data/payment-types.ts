@@ -13,17 +13,25 @@ export type PaymentProduct = {
   icon: string;
 };
 
+export function formatRupiah(amount: number): string {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
 export const PAYMENT_PRODUCTS: Record<ProductKey, PaymentProduct> = {
   template: {
     key: "template",
     title: "Template Premium",
     description: "Buat lebih banyak deck dan buka varian kartu eksklusif.",
     price: 49000,
-    receiptTitle: "Template Premium (Lisensi Akun)",
+    receiptTitle: "Template Premium (Permanen)",
     clarification:
       "Fitur AI Style dijual terpisah, tidak termasuk dalam paket ini.",
     successMessage:
-      "Kuota deck tanpa batas dan akses Template Premium kini aktif.",
+      "Kuota deck tanpa batas dan akses Template Premium kini aktif permanen.",
     icon: "▦",
   },
   ai: {
@@ -31,9 +39,9 @@ export const PAYMENT_PRODUCTS: Record<ProductKey, PaymentProduct> = {
     title: "AI Style",
     description: "Ubah gaya foto untuk seluruh kartu-kartumu secara otomatis.",
     price: 29000,
-    receiptTitle: "AI Style (Lisensi Akun)",
-    clarification: "Tidak termasuk paket Template Premium JQKA/Trivia.",
-    successMessage: "Akses AI Style kini aktif permanen di akunmu.",
+    receiptTitle: "AI Style (1 Bulan)",
+    clarification: "Berlaku 1 bulan. Paket Template Premium JQKA/Trivia permanen dijual terpisah.",
+    successMessage: "Akses AI Style kini aktif selama 1 bulan di akunmu.",
     icon: "✦",
   },
 };

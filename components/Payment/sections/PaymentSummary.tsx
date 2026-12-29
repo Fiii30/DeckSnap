@@ -1,4 +1,4 @@
-import type { PaymentProduct } from "../data/payment-types";
+import { formatRupiah, type PaymentProduct } from "../data/payment-types";
 
 type PaymentSummaryProps = {
   product: PaymentProduct;
@@ -23,7 +23,9 @@ export default function PaymentSummary({ product }: PaymentSummaryProps) {
         <div className="space-y-2 py-2">
           <div className="flex items-center justify-between text-sm leading-6 text-ink">
             <span>{product.receiptTitle}</span>
-            <span className="text-sm font-semibold">Rp{product.price}</span>
+            <span className="text-sm font-semibold">
+              {formatRupiah(product.price)}
+            </span>
           </div>
 
           <div className="flex items-center justify-between text-xs leading-5 text-ink-soft">
@@ -45,13 +47,13 @@ export default function PaymentSummary({ product }: PaymentSummaryProps) {
             <span className="text-sm font-semibold text-ink">
               Total Pembayaran
             </span>
-            <p className="text-xs font-bold text-ink-muted">
-              Harga contoh prototype
+            <p className="text-xs font-semibold text-ink-muted">
+              Sekali bayar, tanpa perpanjangan otomatis
             </p>
           </div>
 
           <span className="text-2xl font-extrabold leading-8 text-primary">
-            Rp{product.price}
+            {formatRupiah(product.price)}
           </span>
         </div>
       </div>

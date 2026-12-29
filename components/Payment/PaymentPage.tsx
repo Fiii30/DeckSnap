@@ -2,31 +2,45 @@
 
 import { useEffect, useState } from "react";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import PaymentHeader from "./sections/PaymentHeader";
 import ProductSwitcher from "./sections/ProductSwitcher";
 import ProductCard from "./sections/ProductCard";
 import PaymentSummary from "./sections/PaymentSummary";
 import PaymentAction from "./sections/PaymentAction";
-import SimulationPanel from "./sections/SimulationPanel";
-import PaymentStatusModal from "./modals/PaymentStatusModal";
 
-import type { PaymentStatus, ProductKey } from "./data/payment-types";
+import type { ProductKey } from "./data/payment-types";
 import { PAYMENT_PRODUCTS } from "./data/payment-types";
 
-import { User } from "@supabase/supabase-js";
+import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { usePremium } from "@/lib/hooks/usePremium";
+
+function getUserInitials(user: User | null): string {
+  const fullName =
+    (user?.user_metadata?.full_name as string | undefined) ??
+    (user?.user_metadata?.name as string | undefined) ??
+    user?.email?.split("@")[0] ??
+    "DS";
+
+  const parts = fullName.trim().split(/\s+/).slice(0, 2);
+  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "DS";
+}
 
 export default function PaymentPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
-  const [activeProduct, setActiveProduct] = useState<ProductKey>("ai");
+  const initialProduct: ProductKey =
+    searchParams.get("product") === "template" ? "template" : "ai";
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>("pending");
-
+  const [activeProduct, setActiveProduct] = useState<ProductKey>(initialProduct);
+  const [isPaying, setIsPaying] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
+
+  const { permanentTemplates } = usePremium();
 
   useEffect(() => {
     const clientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY;
@@ -36,8 +50,11 @@ export default function PaymentPage() {
       return;
     }
 
+    const isProduction = process.env.NEXT_PUBLIC_MIDTRANS_IS_PRODUCTION === "true";
     const script = document.createElement("script");
-    script.src = "https://app.sandbox.midtrans.com/snap/snap.js";
+    script.src = isProduction
+      ? "https://app.midtrans.com/snap/snap.js"
+      : "https://app.sandbox.midtrans.com/snap/snap.js";
     script.setAttribute("data-client-key", clientKey);
     script.async = true;
     document.body.appendChild(script);
@@ -46,19 +63,35 @@ export default function PaymentPage() {
       if (document.body.contains(script)) {
         document.body.removeChild(script);
       }
-     };
+    };
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function getUser() {
       const supabase = createClient();
       const { data } = await supabase.auth.getUser();
-      setUser(data.user);
+      if (!cancelled) {
+        setUser(data.user);
+      }
     }
-    getUser();
+
+    void getUser();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  const alreadyOwnsTemplate =
+    activeProduct === "template" && permanentTemplates;
+
   async function handlePay() {
+    if (isPaying || alreadyOwnsTemplate) return;
+
+    setStatusMessage(null);
+
     const snap = (
       window as unknown as {
         snap?: {
@@ -76,9 +109,11 @@ export default function PaymentPage() {
     ).snap;
 
     if (!snap) {
-      alert("Pembayaran belum siap. Coba lagi sebentar.");
+      setStatusMessage("Pembayaran belum siap. Coba lagi sebentar.");
       return;
     }
+
+    setIsPaying(true);
 
     try {
       const supabase = createClient();
@@ -121,61 +156,66 @@ export default function PaymentPage() {
           router.push("/profile");
         },
         onPending: () => {
-          alert("Pembayaran masih menunggu penyelesaian.");
+          setStatusMessage("Pembayaran masih menunggu penyelesaian.");
+          setIsPaying(false);
         },
         onError: () => {
-          alert("Pembayaran gagal. Silakan coba kembali.");
+          setStatusMessage("Pembayaran gagal. Silakan coba kembali.");
+          setIsPaying(false);
         },
         onClose: () => {
           // Menutup popup tidak selalu berarti transaksi gagal.
+          setIsPaying(false);
         },
       });
     } catch (error) {
-      alert(
+      setStatusMessage(
         error instanceof Error ? error.message : "Gagal membuka pembayaran.",
       );
+      setIsPaying(false);
     }
-  }
-
-  function openPaymentStatus(status: PaymentStatus) {
-    setPaymentStatus(status);
-    setIsModalOpen(true);
   }
 
   const product = PAYMENT_PRODUCTS[activeProduct];
 
   return (
     <main className="relative min-h-dvh bg-surface pb-12 pt-20 text-ink">
-      <PaymentHeader onBack={() => router.push("/")} />
+      <PaymentHeader
+        initials={getUserInitials(user)}
+        onBack={() => router.push("/")}
+      />
 
       <div className="mx-auto w-full max-w-md px-4">
         <ProductSwitcher
           products={Object.values(PAYMENT_PRODUCTS)}
           activeProduct={activeProduct}
-          onSelectProduct={setActiveProduct}
+          onSelectProduct={(key) => {
+            setActiveProduct(key);
+            setStatusMessage(null);
+          }}
         />
 
         <ProductCard product={product} />
 
         <PaymentSummary product={product} />
 
-        <PaymentAction product={product} onContinue={handlePay} />
+        {statusMessage && (
+          <p
+            role="status"
+            className="mb-4 rounded-xl bg-danger/10 px-4 py-3 text-center text-xs font-semibold text-danger"
+          >
+            {statusMessage}
+          </p>
+        )}
 
-        <SimulationPanel
-          activeProduct={activeProduct}
-          onOpenStatus={openPaymentStatus}
-          onChangeProduct={setActiveProduct}
+        <PaymentAction
+          product={product}
+          isProcessing={isPaying}
+          disabled={alreadyOwnsTemplate}
+          disabledLabel="Sudah Dimiliki (Permanen)"
+          onContinue={handlePay}
         />
       </div>
-
-      {isModalOpen && (
-        <PaymentStatusModal
-          status={paymentStatus}
-          product={product}
-          onClose={() => setIsModalOpen(false)}
-          onChangeStatus={setPaymentStatus}
-        />
-      )}
     </main>
   );
 }

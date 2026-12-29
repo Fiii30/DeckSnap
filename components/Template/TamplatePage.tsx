@@ -77,7 +77,7 @@ export default function TemplatePage() {
           onContinuePayment={() => {
             setIsPremiumSheetOpen(false);
 
-            router.push("/payment");
+            router.push("/payment?product=template");
           }}
         />
       )}

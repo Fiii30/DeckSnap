@@ -129,9 +129,12 @@ export async function POST(req: Request) {
 
     const finishUrl = new URL("/profile", appUrl).toString();
 
-    const response = await fetch(
-      "https://app.sandbox.midtrans.com/snap/v1/transactions",
-      {
+    const isProduction = process.env.MIDTRANS_IS_PRODUCTION === "true";
+    const snapBaseUrl = isProduction
+      ? "https://app.midtrans.com"
+      : "https://app.sandbox.midtrans.com";
+
+    const response = await fetch(`${snapBaseUrl}/snap/v1/transactions`, {
         method: "POST",
         headers: {
           Accept: "application/json",
