@@ -26,6 +26,7 @@ export default function DashboardPage() {
   const [decks, setDecks] = useState<Deck[]>(INITIAL_DECKS);
 
   const [selectedDeck, setSelectedDeck] = useState<Deck | null>(null);
+  const [selectedDraft, setSelectedDraft] = useState<DeckDraft | null>(null);
 
   const [toast, setToast] = useState<string | null>(null);
 
@@ -158,7 +159,10 @@ export default function DashboardPage() {
                       ),
                     }}
                     onOpenDeck={() => handleOpenDraft(draft)}
-                    onOpenMenu={() => handleDeleteDraft(draft.id)}
+                    onOpenMenu={() => {
+                      setSelectedDeck(null);
+                      setSelectedDraft(draft);
+                    }}
                   />
                 );
               })}
@@ -181,6 +185,47 @@ export default function DashboardPage() {
           <DeckEmptyState onCreateDeck={handleStartCreate} />
         ) : null}
       </div>
+
+      {selectedDraft && (
+        <>
+          <button
+            type="button"
+            aria-label="Tutup menu draft"
+            onClick={() => setSelectedDraft(null)}
+            className="fixed inset-0 z-40 cursor-default"
+          />
+
+          <div className="fixed inset-x-4 bottom-6 z-50 mx-auto w-full max-w-44 rounded-xl bg-surface-card py-1.5 text-left shadow-card-strong">
+            <button
+              type="button"
+              onClick={() => {
+                const draftToOpen = selectedDraft;
+                setSelectedDraft(null);
+                handleOpenDraft(draftToOpen);
+              }}
+              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-muted"
+            >
+              ↗ Buka Draft
+            </button>
+
+            <div className="my-1 h-px bg-surface-muted" />
+
+            <button
+              type="button"
+              onClick={() => {
+                const draftToDelete = selectedDraft;
+                setSelectedDraft(null);
+                if (window.confirm(`Hapus draft "${draftToDelete.title}"?`)) {
+                  handleDeleteDraft(draftToDelete.id);
+                }
+              }}
+              className="flex w-full items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-danger transition-colors hover:bg-danger/10"
+            >
+              🗑 Hapus Draft
+            </button>
+          </div>
+        </>
+      )}
 
       {selectedDeck && (
         <>

@@ -9,6 +9,7 @@ import { useDecksUsed } from "@/lib/hooks/useDecksUsed";
 import { usePremium } from "@/lib/hooks/usePremium";
 
 import {
+  deleteDraft,
   getDraftById,
   saveDraft,
   type DeckDraft,
@@ -61,6 +62,47 @@ function loadEditState(cardId: string): EditState {
   }
 }
 
+async function fileToDataUrl(file: File): Promise<string> {
+  const rawDataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === "string") {
+        resolve(reader.result);
+      } else {
+        reject(new Error("Gagal membaca file gambar"));
+      }
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+  // Kompres ringan agar aman disimpan di localStorage dan dikirim ke AI.
+  return new Promise<string>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxSize = 1024;
+      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const width = Math.round(img.width * scale);
+      const height = Math.round(img.height * scale);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        resolve(rawDataUrl);
+        return;
+      }
+
+      ctx.drawImage(img, 0, 0, width, height);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = rawDataUrl;
+  });
+}
+
 export default function EditorPage() {
   const router = useRouter();
 
@@ -91,6 +133,8 @@ export default function EditorPage() {
 
   // Menandai apakah editor dibuka dalam mode selesai (read-only).
   const isCompletedMode = searchParams.get("mode") === "selesai";
+
+  const addCardInputRef = useRef<HTMLInputElement | null>(null);
 
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -223,8 +267,9 @@ export default function EditorPage() {
     setIsAiPreviewVisible(false);
   }
 
-  function handleAddCard(event: React.ChangeEvent<HTMLInputElement>) {
+  async function handleAddCard(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
+    event.target.value = "";
 
     if (!file) return;
 
@@ -233,20 +278,55 @@ export default function EditorPage() {
       return;
     }
 
-    const newCard: Card = {
-      ...card,
+    try {
+      const imageDataUrl = await fileToDataUrl(file);
 
-      id: `card-${crypto.randomUUID()}`,
-      image: URL.createObjectURL(file),
-      index: `#${String(deck.length + 1).padStart(2, "0")}`,
-    };
+      const newCard: Card = {
+        ...card,
+        id: `card-${crypto.randomUUID()}`,
+        image: imageDataUrl,
+        index: `#${String(deck.length + 1).padStart(2, "0")}`,
+      };
 
-    setDeck((currentDeck) => [...currentDeck, newCard]);
-    generateCardText(newCard);
+      setDeck((currentDeck) => [...currentDeck, newCard]);
+      setActiveIndex(deck.length);
+      generateCardText(newCard);
+    } catch (error) {
+      console.error("Gagal membaca foto:", error);
+      showToast("Gagal memuat gambar");
+    }
+  }
 
-    setActiveIndex(deck.length);
-
+  async function handleReplaceCardImage(
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) {
+    const file = event.target.files?.[0];
     event.target.value = "";
+
+    if (!file) return;
+
+    try {
+      const imageDataUrl = await fileToDataUrl(file);
+      updateActiveCard("image", imageDataUrl);
+      setIsAiPreviewVisible(false);
+      showToast("Foto kartu berhasil diganti");
+    } catch (error) {
+      console.error("Gagal mengganti foto:", error);
+      showToast("Gagal memuat gambar");
+    }
+  }
+
+  function handleDeleteDeck() {
+    if (!window.confirm(`Hapus deck "${deckTitle}"?`)) {
+      return;
+    }
+
+    if (currentDraftId) {
+      deleteDraft(currentDraftId);
+      window.dispatchEvent(new Event("storage"));
+    }
+
+    router.push("/");
   }
 
   function startAi() {
@@ -268,15 +348,19 @@ export default function EditorPage() {
     try {
       setIsAiProcessing(true);
 
-      const imageResponse = await fetch(targetCard.image);
-      const imageBlob = await imageResponse.blob();
+      let base64 = targetCard.image;
 
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(imageBlob);
-      });
+      if (!base64.startsWith("data:")) {
+        const imageResponse = await fetch(targetCard.image);
+        const imageBlob = await imageResponse.blob();
+
+        base64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(imageBlob);
+        });
+      }
 
       const [meta, base64Data] = base64.split(",");
       const mimeType = meta.replace("data:", "").replace(";base64", "");
@@ -489,7 +573,7 @@ export default function EditorPage() {
           activeIndex={activeIndex}
           completeMode={isCompletedMode}
           deckTitle={deckTitle}
-          cameraInputRef={cameraInputRef}
+          cameraInputRef={addCardInputRef}
           onSelectCard={selectCard}
           onAddCard={handleAddCard}
         />
@@ -592,7 +676,7 @@ export default function EditorPage() {
           onClose={() => setOpenSheet(null)}
           onChangeTab={setPhotoTab}
           onSelectGalleryPhoto={(image) => updateActiveCard("image", image)}
-          onUploadFile={handleAddCard}
+          onUploadFile={handleReplaceCardImage}
           onSelectStyle={setSelectedStyle}
           onToggleApplyToAll={() => setApplyToAll((current) => !current)}
           onStartAi={startAi}
@@ -633,7 +717,7 @@ export default function EditorPage() {
           }}
           onDelete={() => {
             setIsMenuOpen(false);
-            handleDeleteCard();
+            handleDeleteDeck();
           }}
         />
       )}

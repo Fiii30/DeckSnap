@@ -15,7 +15,7 @@ export type Card = {
 type RarityType = "COMMON" | "RARE" | "SUPER RARE" | "ULTRA RARE";
 
 export const EDITOR_IMAGES = {
-  card1: "./images/gecko.jpg",
+  card1: "/images/gecko.jpg",
 };
 
 export const MAX_CARDS = 9;
