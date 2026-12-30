@@ -38,7 +38,7 @@ export default function CardPreview({
             }}
           />
 
-          <div className="absolute inset-0 flex flex-col justify-end bg-linier-to-t from-black/70 via-black/20 to-transparent p-4">
+          <div className="absolute inset-0 flex flex-col justify-end bg-linear-to-t from-black/70 via-black/20 to-transparent p-4">
             <span
               contentEditable
               suppressContentEditableWarning
@@ -87,7 +87,7 @@ export default function CardPreview({
                 }}
               />
 
-              <div className="pointer-events-none absolute inset-0 bg-linier-to-tr from-ink/10 via-transparent to-primary-soft/30" />
+              <div className="pointer-events-none absolute inset-0 bg-linear-to-tr from-ink/10 via-transparent to-primary-soft/30" />
             </div>
 
             <div className="z-10 pb-0.5 pt-1.5">
@@ -159,7 +159,7 @@ export default function CardPreview({
                 onBlur={(event) =>
                   onEditText("skillDescription", event.currentTarget.innerText)
                 }
-                className="h-8 ont-bold text-card-tiny leading-4 text-ink-soft tracking-tighter outline-none"
+                className="h-8 font-bold text-card-tiny leading-4 text-ink-soft tracking-tighter outline-none"
               >
                 <span className="line-clamp-2">
                   {card.skillDescription}

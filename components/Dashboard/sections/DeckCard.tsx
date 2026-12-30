@@ -25,7 +25,7 @@ export default function DeckCard({
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
 
-        <span className="absolute inset-0 bg-linier-to-t from-dark/60 via-transparent to-transparent opacity-60" />
+        <span className="absolute inset-0 bg-linear-to-t from-dark/60 via-transparent to-transparent opacity-60" />
 
         <span
           className={`absolute left-2 top-2 rounded-md px-2 py-0.5 text-xs font-bold backdrop-blur-sm ${
