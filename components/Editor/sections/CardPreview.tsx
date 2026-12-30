@@ -32,6 +32,7 @@ export default function CardPreview({
           <img
             src={card.image}
             alt={card.name}
+            crossOrigin="anonymous"
             className="absolute inset-0 h-full w-full object-cover"
             style={{
               filter: `${editState.filter} brightness(${editState.brightness}%) contrast(${editState.contrast}%) saturate(${editState.saturation}%)`,
@@ -81,6 +82,7 @@ export default function CardPreview({
               <img
                 src={card.image}
                 alt={card.name}
+                crossOrigin="anonymous"
                 className="h-full w-full object-cover"
                 style={{
                   filter: `${editState.filter} brightness(${editState.brightness}%) contrast(${editState.contrast}%) saturate(${editState.saturation}%)`,

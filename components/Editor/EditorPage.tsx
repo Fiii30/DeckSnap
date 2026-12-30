@@ -5,13 +5,19 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { exportDeckToPdf, exportDeckToZip } from "@/lib/utils/exportDeck";
-import { useDecksUsed } from "@/lib/hooks/useDecksUsed";
+import {
+  dispatchQuotaUpdated,
+  FREE_DECK_LIMIT,
+  useDecksUsed,
+} from "@/lib/hooks/useDecksUsed";
 import { usePremium } from "@/lib/hooks/usePremium";
 
 import {
+  completeDeckDownload,
   deleteDraft,
   getDraftById,
   saveDraft,
+  uploadCardImage,
   type DeckDraft,
   type DraftEditState,
 } from "@/lib/utils/draftStorage";
@@ -42,66 +48,6 @@ const initialEditState: EditState = {
   contrast: 100,
   saturation: 100,
 };
-
-// Membaca hasil edit kartu lama dari localStorage (fallback draft lama).
-function loadEditState(cardId: string): EditState {
-  if (typeof window === "undefined") {
-    return initialEditState;
-  }
-
-  const saved = localStorage.getItem(`decksnap-edit-${cardId}`);
-
-  if (!saved) {
-    return initialEditState;
-  }
-
-  try {
-    return JSON.parse(saved) as EditState;
-  } catch {
-    return initialEditState;
-  }
-}
-
-async function fileToDataUrl(file: File): Promise<string> {
-  const rawDataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (typeof reader.result === "string") {
-        resolve(reader.result);
-      } else {
-        reject(new Error("Gagal membaca file gambar"));
-      }
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-
-  // Kompres ringan agar aman disimpan di localStorage dan dikirim ke AI.
-  return new Promise<string>((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const maxSize = 1024;
-      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-      const width = Math.round(img.width * scale);
-      const height = Math.round(img.height * scale);
-
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        resolve(rawDataUrl);
-        return;
-      }
-
-      ctx.drawImage(img, 0, 0, width, height);
-      resolve(canvas.toDataURL("image/jpeg", 0.85));
-    };
-    img.onerror = () => resolve(rawDataUrl);
-    img.src = rawDataUrl;
-  });
-}
 
 export default function EditorPage() {
   const router = useRouter();
@@ -161,8 +107,14 @@ export default function EditorPage() {
   const [currentDraftId, setCurrentDraftId] = useState(draftId);
   const [isPreviouslyCompleted, setIsPreviouslyCompleted] =
     useState(isCompletedMode);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isConfirmingDownload, setIsConfirmingDownload] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
-  const { decksUsed, setDecksUsed } = useDecksUsed();
+  const {
+    decksUsed,
+    isLoading: isQuotaLoading,
+  } = useDecksUsed();
   const { isPremium, isLoading: isPremiumLoading } = usePremium();
 
   // Memuat draft tersimpan saat dibuka lewat ?deckId=...
@@ -171,38 +123,49 @@ export default function EditorPage() {
 
     let cancelled = false;
 
-    queueMicrotask(() => {
-      if (cancelled) return;
+    async function loadDraft() {
+      try {
+        const draft = await getDraftById(draftId);
 
-      const draft = getDraftById(draftId);
+        if (cancelled) return;
 
-      if (!draft) {
-        setCurrentDraftId("");
-        setToast("Draft tidak ditemukan");
-        if (toastTimer.current) clearTimeout(toastTimer.current);
-        toastTimer.current = setTimeout(() => setToast(null), 2800);
-        return;
+        if (!draft) {
+          setCurrentDraftId("");
+          setToast("Draft tidak ditemukan");
+          if (toastTimer.current) clearTimeout(toastTimer.current);
+          toastTimer.current = setTimeout(() => setToast(null), 2800);
+          return;
+        }
+
+        const loadedCards =
+          draft.cards.length > 0 ? (draft.cards as Card[]) : INITIAL_DECK;
+
+        const loadedEditStates: Record<string, DraftEditState> = {};
+        for (const loadedCard of loadedCards) {
+          loadedEditStates[loadedCard.id] =
+            draft.editStates?.[loadedCard.id] ?? initialEditState;
+        }
+
+        setDeck(loadedCards);
+        setActiveIndex(0);
+        setDeckTitle(draft.title);
+        setDeckTitleInput(draft.title);
+        setEditStates(loadedEditStates);
+        setCurrentDraftId(draft.id);
+        setIsPreviouslyCompleted(draft.status === "selesai");
+        setPast([]);
+        setFuture([]);
+      } catch (error) {
+        console.error("Gagal memuat draft dari Supabase:", error);
+        if (!cancelled) {
+          setToast("Gagal memuat draft dari database.");
+          if (toastTimer.current) clearTimeout(toastTimer.current);
+          toastTimer.current = setTimeout(() => setToast(null), 2800);
+        }
       }
+    }
 
-      const loadedCards =
-        draft.cards.length > 0 ? (draft.cards as Card[]) : INITIAL_DECK;
-
-      const loadedEditStates: Record<string, DraftEditState> = {};
-      for (const loadedCard of loadedCards) {
-        loadedEditStates[loadedCard.id] =
-          draft.editStates?.[loadedCard.id] ?? loadEditState(loadedCard.id);
-      }
-
-      setDeck(loadedCards);
-      setActiveIndex(0);
-      setDeckTitle(draft.title);
-      setDeckTitleInput(draft.title);
-      setEditStates(loadedEditStates);
-      setCurrentDraftId(draft.id);
-      setIsPreviouslyCompleted(draft.status === "selesai");
-      setPast([]);
-      setFuture([]);
-    });
+    void loadDraft();
 
     return () => {
       cancelled = true;
@@ -229,40 +192,50 @@ export default function EditorPage() {
     );
   }
 
-  function handleSaveDraft(status: "draft" | "selesai" = "draft"): boolean {
-    const id = currentDraftId || `deck-${crypto.randomUUID()}`;
+  async function handleSaveDraft(): Promise<DeckDraft | null> {
+    if (isSavingDraft) return null;
 
-    // Simpan hasil edit untuk seluruh kartu di dalam deck.
-    const allEditStates: Record<string, DraftEditState> = {};
-    for (const deckCard of deck) {
-      allEditStates[deckCard.id] = editStates[deckCard.id] ?? initialEditState;
+    setIsSavingDraft(true);
+
+    try {
+      // Simpan hasil edit untuk seluruh kartu di dalam deck.
+      const allEditStates: Record<string, DraftEditState> = {};
+      for (const deckCard of deck) {
+        allEditStates[deckCard.id] =
+          editStates[deckCard.id] ?? initialEditState;
+      }
+
+      const draft: DeckDraft = {
+        id: currentDraftId,
+        title: deckTitle,
+        templateKey,
+        status: isPreviouslyCompleted ? "selesai" : "draft",
+        cards: deck,
+        editStates: allEditStates,
+        updatedAt: new Date().toISOString(),
+      };
+
+      const saved = await saveDraft(draft);
+
+      if (!saved) {
+        showToast("Gagal menyimpan deck ke database.");
+        return null;
+      }
+
+      setCurrentDraftId(saved.id);
+      setDeck(saved.cards as Card[]);
+      window.history.replaceState(
+        null,
+        "",
+        `/editor?deckId=${saved.id}&template=${saved.templateKey}${
+          saved.status === "selesai" ? "&mode=selesai" : ""
+        }`,
+      );
+      showToast("Draft deck berhasil disimpan");
+      return saved;
+    } finally {
+      setIsSavingDraft(false);
     }
-
-    const draft: DeckDraft = {
-      id,
-      title: deckTitle,
-      templateKey,
-      status,
-      cards: deck,
-      editStates: allEditStates,
-      updatedAt: new Date().toISOString(),
-    };
-
-    const saved = saveDraft(draft);
-
-    if (!saved) {
-      showToast("Penyimpanan browser penuh. Hapus draft lama lalu coba lagi.");
-      return false;
-    }
-
-    setCurrentDraftId(id);
-    window.dispatchEvent(new Event("storage"));
-    showToast(
-      status === "selesai"
-        ? "Deck selesai disimpan"
-        : "Draft deck berhasil disimpan",
-    );
-    return true;
   }
 
   function selectCard(index: number) {
@@ -285,22 +258,25 @@ export default function EditorPage() {
       return;
     }
 
+    setIsUploadingImage(true);
     try {
-      const imageDataUrl = await fileToDataUrl(file);
+      const { publicUrl, dataUrl } = await uploadCardImage(file);
 
       const newCard: Card = {
         ...card,
         id: `card-${crypto.randomUUID()}`,
-        image: imageDataUrl,
+        image: publicUrl,
         index: `#${String(deck.length + 1).padStart(2, "0")}`,
       };
 
       setDeck((currentDeck) => [...currentDeck, newCard]);
       setActiveIndex(deck.length);
-      generateCardText(newCard);
+      void generateCardText(newCard, dataUrl);
     } catch (error) {
-      console.error("Gagal membaca foto:", error);
-      showToast("Gagal memuat gambar");
+      console.error("Gagal upload foto:", error);
+      showToast("Gagal mengunggah foto ke penyimpanan.");
+    } finally {
+      setIsUploadingImage(false);
     }
   }
 
@@ -312,25 +288,31 @@ export default function EditorPage() {
 
     if (!file) return;
 
+    setIsUploadingImage(true);
     try {
-      const imageDataUrl = await fileToDataUrl(file);
-      updateActiveCard("image", imageDataUrl);
+      const { publicUrl } = await uploadCardImage(file);
+      updateActiveCard("image", publicUrl);
       setIsAiPreviewVisible(false);
       showToast("Foto kartu berhasil diganti");
     } catch (error) {
       console.error("Gagal mengganti foto:", error);
-      showToast("Gagal memuat gambar");
+      showToast("Gagal mengunggah foto ke penyimpanan.");
+    } finally {
+      setIsUploadingImage(false);
     }
   }
 
-  function handleDeleteDeck() {
+  async function handleDeleteDeck() {
     if (!window.confirm(`Hapus deck "${deckTitle}"?`)) {
       return;
     }
 
     if (currentDraftId) {
-      deleteDraft(currentDraftId);
-      window.dispatchEvent(new Event("storage"));
+      const ok = await deleteDraft(currentDraftId);
+      if (!ok) {
+        showToast("Gagal menghapus deck.");
+        return;
+      }
     }
 
     router.push("/");
@@ -351,11 +333,14 @@ export default function EditorPage() {
     setOpenSheet(null);
   }
 
-  async function generateCardText(targetCard: Card) {
+  async function generateCardText(
+    targetCard: Card,
+    sourceDataUrl?: string,
+  ) {
     try {
       setIsAiProcessing(true);
 
-      let base64 = targetCard.image;
+      let base64 = sourceDataUrl ?? targetCard.image;
 
       if (!base64.startsWith("data:")) {
         const imageResponse = await fetch(targetCard.image);
@@ -416,24 +401,46 @@ export default function EditorPage() {
     setIsRenameOpen(false);
   }
 
-  function completeFreeDeckDownload() {
-    if (isPremium || isPreviouslyCompleted) {
-      return true;
-    }
+  async function handleConfirmDownload() {
+    if (isConfirmingDownload) return;
 
-    if (isPremiumLoading) {
+    if (isQuotaLoading || isPremiumLoading) {
       showToast("Memeriksa status akses...");
-      return false;
+      return;
     }
 
-    if (decksUsed >= 2) {
+    if (!isPremium && !isPreviouslyCompleted && decksUsed >= FREE_DECK_LIMIT) {
       router.push("/payment");
-      return false;
+      return;
     }
 
-    setDecksUsed(decksUsed + 1);
-    setIsPreviouslyCompleted(true);
-    return true;
+    setIsConfirmingDownload(true);
+
+    try {
+      const saved = await handleSaveDraft();
+      if (!saved) {
+        return;
+      }
+
+      const result = await completeDeckDownload(saved.id);
+
+      if (result.quotaExceeded) {
+        showToast("Kuota gratis habis. Silakan upgrade terlebih dahulu.");
+        router.push("/payment");
+        return;
+      }
+
+      if (!result.ok) {
+        showToast(result.error ?? "Gagal memproses kuota deck.");
+        return;
+      }
+
+      setIsPreviouslyCompleted(true);
+      dispatchQuotaUpdated();
+      setDownloadPhase("ready");
+    } finally {
+      setIsConfirmingDownload(false);
+    }
   }
 
   function handleDeleteCard() {
@@ -463,8 +470,9 @@ export default function EditorPage() {
     showToast("Kartu berhasil dihapus");
   }
 
-  function handleFinishAndDownload() {
-    if (!handleSaveDraft("selesai")) {
+  async function handleFinishAndDownload() {
+    const saved = await handleSaveDraft();
+    if (!saved) {
       return;
     }
 
@@ -652,20 +660,27 @@ export default function EditorPage() {
           <div className="mx-auto flex max-w-md flex-col gap-2">
             <button
               type="button"
-              onClick={() => {
-                if (handleSaveDraft()) {
+              disabled={isSavingDraft || isUploadingImage}
+              onClick={async () => {
+                const saved = await handleSaveDraft();
+                if (saved) {
                   router.push("/");
                 }
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-surface-muted bg-surface-card py-3 text-sm font-bold text-ink shadow-button transition-all active:scale-[0.99]"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-surface-muted bg-surface-card py-3 text-sm font-bold text-ink shadow-button transition-all active:scale-[0.99] disabled:opacity-60"
             >
-              Simpan Draf dan Kembali
+              {isUploadingImage
+                ? "Mengunggah foto..."
+                : isSavingDraft
+                  ? "Menyimpan..."
+                  : "Simpan Draf dan Kembali"}
             </button>
 
             <button
               type="button"
-              onClick={handleFinishAndDownload}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-bold tracking-wide text-white shadow-button transition-all active:scale-[0.99]"
+              disabled={isSavingDraft || isUploadingImage}
+              onClick={() => void handleFinishAndDownload()}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-bold tracking-wide text-white shadow-button transition-all active:scale-[0.99] disabled:opacity-60"
             >
               Selesaikan & Unduh →
             </button>
@@ -745,15 +760,13 @@ export default function EditorPage() {
         <DownloadModal
           phase={downloadPhase}
           deckCount={deck.length}
+          isConfirming={isConfirmingDownload}
           onBackRoute={() => {
             router.push("/");
             setIsDownloadOpen(false);
           }}
           onClose={() => setIsDownloadOpen(false)}
-          onConfirm={() => {
-            if (!completeFreeDeckDownload()) return;
-            setDownloadPhase("ready");
-          }}
+          onConfirm={handleConfirmDownload}
           onExportPdf={handleExportPdf}
           onExportZip={handleExportZip}
         />

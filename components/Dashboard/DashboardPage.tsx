@@ -8,9 +8,10 @@ import {
   type DeckDraft,
 } from "@/lib/utils/draftStorage";
 
-import { useEffect, useRef, useState } from "react";
-import { useDecksUsed } from "@/lib/hooks/useDecksUsed";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FREE_DECK_LIMIT, useDecksUsed } from "@/lib/hooks/useDecksUsed";
 import { usePremium } from "@/lib/hooks/usePremium";
+import { createClient } from "@/lib/supabase/client";
 
 import DashboardHeader from "./sections/DashboardHeader";
 import CreateDeckButton from "./sections/CreateDeckButton";
@@ -32,18 +33,60 @@ export default function DashboardPage() {
 
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { decksUsed } = useDecksUsed();
+  const {
+    decksUsed,
+    isLoading: isQuotaLoading,
+    error: quotaError,
+  } = useDecksUsed();
   const { isPremium, isLoading: isPremiumLoading } = usePremium();
 
-  const [isMounted, setIsMounted] = useState(false);
-
   const [drafts, setDrafts] = useState<DeckDraft[]>([]);
+  const [isDraftsLoading, setIsDraftsLoading] = useState(true);
+
+  const loadDrafts = useCallback(async () => {
+    try {
+      const data = await getDrafts();
+      setDrafts(data);
+    } catch {
+      setDrafts([]);
+    } finally {
+      setIsDraftsLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsMounted(true);
+    const supabase = createClient();
+    let cancelled = false;
 
-    setDrafts(getDrafts());
+    async function fetchDrafts() {
+      try {
+        const data = await getDrafts();
+        if (!cancelled) {
+          setDrafts(data);
+        }
+      } catch {
+        if (!cancelled) {
+          setDrafts([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsDraftsLoading(false);
+        }
+      }
+    }
+
+    void fetchDrafts();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      void fetchDrafts();
+    });
+
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
   }, []);
 
   function handleOpenProfile() {
@@ -51,12 +94,12 @@ export default function DashboardPage() {
   }
 
   function handleStartCreate() {
-    if (decksUsed >= 2 && isPremiumLoading) {
+    if (isQuotaLoading || isPremiumLoading) {
       return;
     }
 
     // Paket gratis hanya untuk 2 deck yang sudah selesai diunduh.
-    if (!isPremium && decksUsed >= 2) {
+    if (!isPremium && decksUsed >= FREE_DECK_LIMIT) {
       router.push("/payment");
       return;
     }
@@ -82,11 +125,15 @@ export default function DashboardPage() {
     );
   }
 
-  function handleDeleteDraft(draftId: string) {
-    deleteDraft(draftId);
+  async function handleDeleteDraft(draftId: string) {
+    const ok = await deleteDraft(draftId);
 
-    setDrafts(getDrafts());
+    if (!ok) {
+      showToast("Gagal menghapus draft deck");
+      return;
+    }
 
+    await loadDrafts();
     showToast("Draft deck berhasil dihapus");
   }
 
@@ -104,7 +151,7 @@ export default function DashboardPage() {
   return (
     <main className="relative min-h-dvh bg-surface pb-10 pt-24 text-ink">
       <DashboardHeader
-        deckCount={decks.length}
+        deckCount={drafts.length + decks.length}
         onOpenProfile={handleOpenProfile}
       />
 
@@ -119,19 +166,27 @@ export default function DashboardPage() {
           </div>
 
           <p className="text-card-title font-semibold text-ink-soft">
-            {isPremium
-              ? "Akses Tanpa Batas"
-              : decksUsed >= 2
-                ? "Kuota Gratis Habis"
-                : `Buat ${2 - decksUsed} deck gratis`}
+            {isQuotaLoading || isPremiumLoading
+              ? "Memuat kuota..."
+              : isPremium
+                ? "Akses Tanpa Batas"
+                : decksUsed >= FREE_DECK_LIMIT
+                  ? "Kuota Gratis Habis"
+                  : `Buat ${FREE_DECK_LIMIT - decksUsed} deck gratis`}
           </p>
         </div>
+
+        {quotaError && (
+          <p className="mb-3 rounded-lg bg-danger/10 px-3 py-2 text-xs font-semibold text-danger">
+            {quotaError}
+          </p>
+        )}
 
         <div className="mb-4">
           <CreateDeckButton onClick={handleStartCreate} />
         </div>
 
-        {isMounted && drafts.length > 0 && (
+        {!isDraftsLoading && drafts.length > 0 && (
           <section className="mb-4">
             <h2 className="mb-2 text-sm font-bold text-ink">Draft Tersimpan</h2>
 
@@ -180,8 +235,12 @@ export default function DashboardPage() {
               />
             ))}
           </div>
-        ) : drafts.length === 0 ? (
+        ) : !isDraftsLoading && drafts.length === 0 ? (
           <DeckEmptyState onCreateDeck={handleStartCreate} />
+        ) : isDraftsLoading ? (
+          <p className="py-10 text-center text-xs font-semibold text-ink-soft">
+            Memuat daftar deck...
+          </p>
         ) : null}
       </div>
 

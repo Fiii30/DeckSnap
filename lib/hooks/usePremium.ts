@@ -35,9 +35,7 @@ export function usePremium() {
           error: authError,
         } = await supabase.auth.getUser();
 
-        if (authError) throw authError;
-
-        if (!user) {
+        if (!user || authError?.name === "AuthSessionMissingError") {
           if (!cancelled) {
             setPremium({
               permanentTemplates: false,
@@ -48,6 +46,8 @@ export function usePremium() {
 
           return;
         }
+
+        if (authError) throw authError;
 
         const { data, error: queryError } = await supabase
           .from("user_entitlements")

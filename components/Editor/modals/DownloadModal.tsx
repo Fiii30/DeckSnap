@@ -5,8 +5,9 @@ import { useState } from "react";
 type DownloadModalProps = {
   phase: "confirm" | "ready";
   deckCount: number;
+  isConfirming?: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   onBackRoute: () => void;
   onExportPdf: () => void | Promise<void>;
   onExportZip: () => void | Promise<void>;
@@ -15,6 +16,7 @@ type DownloadModalProps = {
 export default function DownloadModal({
   phase,
   deckCount,
+  isConfirming = false,
   onClose,
   onConfirm,
   onBackRoute,
@@ -83,10 +85,13 @@ export default function DownloadModal({
             <div className="space-y-2">
               <button
                 type="button"
+                disabled={isConfirming}
                 onClick={onConfirm}
-                className="w-full rounded-xl bg-primary py-3.5 text-sm font-bold text-white shadow-button transition-all hover:bg-primary-deep active:scale-[0.99]"
+                className="w-full rounded-xl bg-primary py-3.5 text-sm font-bold text-white shadow-button transition-all hover:bg-primary-deep active:scale-[0.99] disabled:cursor-wait disabled:opacity-60"
               >
-                Konfirmasi Cetak & Unduh ⬇
+                {isConfirming
+                  ? "Memproses..."
+                  : "Konfirmasi Cetak & Unduh ⬇"}
               </button>
 
               <button
