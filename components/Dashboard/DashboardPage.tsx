@@ -43,7 +43,6 @@ export default function DashboardPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsMounted(true);
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDrafts(getDrafts());
   }, []);
 
