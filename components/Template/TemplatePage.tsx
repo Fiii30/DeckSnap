@@ -17,6 +17,8 @@ export default function TemplatePage() {
   const [selectedTemplate, setSelectedTemplate] =
     useState<Template["key"]>("tcg");
 
+  const [isAiEnabled, setIsAiEnabled] = useState(true);
+
   const [isPremiumSheetOpen, setIsPremiumSheetOpen] = useState(false);
 
   const { templatesUnlocked, isLoading: isPremiumLoading } = usePremium();
@@ -52,7 +54,9 @@ export default function TemplatePage() {
     }
 
     // Template gratis atau premium yang sudah terbuka masuk ke Editor.
-    router.push(`/editor?template=${template.key}`);
+    const aiQuery =
+      template.key === "tcg" ? `&ai=${isAiEnabled ? "1" : "0"}` : "";
+    router.push(`/editor?template=${template.key}${aiQuery}`);
   }
 
   return (
@@ -83,6 +87,52 @@ export default function TemplatePage() {
       )}
 
       <div className="fixed inset-x-0 bottom-0 z-40 bg-surface/90 px-4 pb-[env(safe-area-inset-bottom)] pt-3 shadow-card-strong backdrop-blur-xl">
+        {selectedTemplate === "tcg" && (
+          <section className="my-2 flex items-center justify-between gap-3 rounded-xl bg-surface-card p-3.5 shadow-card">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-sm text-primary" aria-hidden="true">
+                  ✦
+                </span>
+                <span className="text-xs font-bold text-ink">
+                  Generate Teks AI
+                </span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                    isAiEnabled
+                      ? "bg-primary-soft text-primary-deep"
+                      : "bg-surface-muted text-ink-soft"
+                  }`}
+                >
+                  {isAiEnabled ? "ON" : "OFF"}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs leading-snug text-ink-soft">
+                {isAiEnabled
+                  ? "Nama, skill, dan rarity dibuat otomatis dari foto."
+                  : "Nonaktif — kamu bisa isi teks kartu secara manual."}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isAiEnabled}
+              aria-label="Aktifkan atau nonaktifkan Generate Teks AI"
+              onClick={() => setIsAiEnabled((current) => !current)}
+              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                isAiEnabled ? "bg-primary" : "bg-surface-muted"
+              }`}
+            >
+              <span
+                className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-surface-card shadow-sm transition-transform ${
+                  isAiEnabled ? "translate-x-5" : "translate-x-0"
+                }`}
+              />
+            </button>
+          </section>
+        )}
+
         <div className="mx-auto max-w-md pb-3">
           <button
             type="button"

@@ -77,6 +77,9 @@ export default function EditorPage() {
   const templateKey =
     (searchParams.get("template") as Template["key"]) ?? "tcg";
 
+  const isAiTextEnabled =
+    templateKey === "tcg" && searchParams.get("ai") !== "0";
+
   // Menandai apakah editor dibuka dalam mode selesai (read-only).
   const isCompletedMode = searchParams.get("mode") === "selesai";
 
@@ -224,10 +227,12 @@ export default function EditorPage() {
 
       setCurrentDraftId(saved.id);
       setDeck(saved.cards as Card[]);
+      const aiQuery =
+        saved.templateKey === "tcg" ? `&ai=${isAiTextEnabled ? "1" : "0"}` : "";
       window.history.replaceState(
         null,
         "",
-        `/editor?deckId=${saved.id}&template=${saved.templateKey}${
+        `/editor?deckId=${saved.id}&template=${saved.templateKey}${aiQuery}${
           saved.status === "selesai" ? "&mode=selesai" : ""
         }`,
       );
@@ -271,7 +276,9 @@ export default function EditorPage() {
 
       setDeck((currentDeck) => [...currentDeck, newCard]);
       setActiveIndex(deck.length);
-      void generateCardText(newCard, dataUrl);
+      if (isAiTextEnabled) {
+        void generateCardText(newCard, dataUrl);
+      }
     } catch (error) {
       console.error("Gagal upload foto:", error);
       showToast("Gagal mengunggah foto ke penyimpanan.");
