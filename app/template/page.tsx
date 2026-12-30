@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import TemplatePage from "@/components/Template/TamplatePage";
 
-export default function TemplateRoute(){
+export const metadata: Metadata = {
+  title: "Pilih Template",
+};
+
+export default function TemplateRoute() {
   return <TemplatePage />;
 }

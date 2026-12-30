@@ -12,9 +12,11 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Masuk | DeckSnap",
+  title: {
+    default: "DeckSnap",
+    template: "%s | DeckSnap",
+  },
   description: "Ubah foto favoritmu menjadi deck kartu koleksi.",
-
 };
 
 export default function RootLayout({

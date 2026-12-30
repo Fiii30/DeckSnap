@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import PaymentPage from "@/components/Payment/PaymentPage";
+
+export const metadata: Metadata = {
+  title: "Pembayaran",
+};
 
 export default function PaymentRoute() {
   return (
