@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import TemplatePage from "@/components/Template/TamplatePage";
+import TemplatePage from "@/components/Template/TemplatePage";
 
 export const metadata: Metadata = {
   title: "Pilih Template",

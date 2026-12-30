@@ -7,7 +7,7 @@ type TemplateCardProps = {
   isActive: boolean;
   onSelect: (template: Template) => void;
   isPremiumUnlocked: boolean;
-  isloadingPremium: boolean;
+  isLoadingPremium: boolean;
 };
 
 export default function TemplateCard({
@@ -15,7 +15,7 @@ export default function TemplateCard({
   isActive,
   onSelect,
   isPremiumUnlocked,
-  isloadingPremium,
+  isLoadingPremium,
 }: TemplateCardProps) {
   if (!template) {
     return null;
@@ -57,23 +57,21 @@ export default function TemplateCard({
           />
         </div>
 
-        {isloadingPremium ? (
-          "Memuat..."
-        ) : isPremiumUnlocked ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg p-2"></div>
-        ) : (
-          template.isPremium && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-ink/35 p-2 text-center backdrop-blur-sm">
-              <span className="mb-1 flex h-8 w-8 items-center justify-center rounded-full bg-surface-card text-sm text-primary shadow-button">
-                🔒
-              </span>
+        {template.isPremium && isLoadingPremium ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-ink/25 p-2 text-center backdrop-blur-xs">
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-surface-card/40 border-t-surface-card" />
+          </div>
+        ) : template.isPremium && !isPremiumUnlocked ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-ink/35 p-2 text-center backdrop-blur-sm">
+            <span className="mb-1 flex h-8 w-8 items-center justify-center rounded-full bg-surface-card text-sm text-primary shadow-button">
+              🔒
+            </span>
 
-              <span className="text-[10px] font-bold text-surface-card drop-shadow">
-                Akses Terkunci
-              </span>
-            </div>
-          )
-        )}
+            <span className="text-[10px] font-bold text-surface-card drop-shadow">
+              Akses Terkunci
+            </span>
+          </div>
+        ) : null}
       </div>
 
       <div className="mt-3 flex min-w-0 flex-col">

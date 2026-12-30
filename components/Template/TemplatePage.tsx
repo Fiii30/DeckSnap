@@ -65,7 +65,7 @@ export default function TemplatePage() {
           selectedTemplate={selectedTemplate}
           onSelectTemplate={handleSelectTemplate}
           isPremiumUnlocked={templatesUnlocked}
-          isloadingPremium={isPremiumLoading}
+          isLoadingPremium={isPremiumLoading}
         />
 
         <QualityBanner />

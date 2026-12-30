@@ -7,7 +7,7 @@ type TemplateGridProps = {
   selectedTemplate: Template["key"];
   onSelectTemplate: (template: Template) => void;
   isPremiumUnlocked: boolean;
-  isloadingPremium: boolean;
+  isLoadingPremium: boolean;
 };
 
 export default function TemplateGrid({
@@ -15,7 +15,7 @@ export default function TemplateGrid({
   selectedTemplate,
   onSelectTemplate,
   isPremiumUnlocked,
-  isloadingPremium,
+  isLoadingPremium,
 }: TemplateGridProps) {
   return (
     <div className="grid w-full grid-cols-2 gap-3.5">
@@ -26,7 +26,7 @@ export default function TemplateGrid({
           isActive={selectedTemplate === template.key}
           onSelect={onSelectTemplate}
           isPremiumUnlocked={isPremiumUnlocked}
-          isloadingPremium={isloadingPremium}
+          isLoadingPremium={isLoadingPremium}
         />
       ))}
     </div>
