@@ -31,9 +31,14 @@ import DeckMenu from "./modals/DeckMenu";
 import RenameDeckModal from "./modals/RenameDeckModal";
 import DownloadModal from "./modals/DownloadModal";
 
-import type { Card } from "./data/editor-types";
-import { INITIAL_DECK, MAX_CARDS } from "./data/editor-types";
+import type { Card, CardRole, RarityType } from "./data/editor-types";
+import { CARD_LIMITS, INITIAL_DECK, MAX_CARDS } from "./data/editor-types";
 import type { Template } from "../Template/data/template-types";
+import {
+  isRarityAvailable,
+  RARITY_LIMITS,
+  resolveAvailableRarity,
+} from "@/lib/utils/checkRarity";
 
 type EditState = {
   filter: string;
@@ -271,6 +276,8 @@ export default function EditorPage() {
         ...card,
         id: `card-${crypto.randomUUID()}`,
         image: publicUrl,
+        rarity: "COMMON",
+        role: "Gana",
         index: `#${String(deck.length + 1).padStart(2, "0")}`,
       };
 
@@ -377,18 +384,31 @@ export default function EditorPage() {
       }
 
       setDeck((currentDeck) =>
-        currentDeck.map((currentCard) =>
-          currentCard.id === targetCard.id
-            ? {
-                ...currentCard,
-                name: result.name || currentCard.name,
-                skillTitle: result.skillTitle || currentCard.skillTitle,
-                skillDescription:
-                  result.skillDescription || currentCard.skillDescription,
-                rarity: result.rarity || currentCard.rarity,
-              }
-            : currentCard,
-        ),
+        currentDeck.map((currentCard) => {
+          if (currentCard.id !== targetCard.id) return currentCard;
+
+          const nextRarity = resolveAvailableRarity(
+            result.rarity || currentCard.rarity,
+            currentDeck,
+            currentCard.id,
+          );
+
+          return {
+            ...currentCard,
+            name: (result.name || currentCard.name)
+              .trim()
+              .slice(0, CARD_LIMITS.nameMaxLength),
+            skillTitle: (result.skillTitle || currentCard.skillTitle)
+              .trim()
+              .slice(0, CARD_LIMITS.skillTitleMaxLength),
+            skillDescription: (
+              result.skillDescription || currentCard.skillDescription
+            )
+              .trim()
+              .slice(0, CARD_LIMITS.skillDescriptionMaxLength),
+            rarity: nextRarity,
+          };
+        }),
       );
     } catch (error) {
       console.error("AI generate gagal:", error);
@@ -559,7 +579,49 @@ export default function EditorPage() {
     field: "name" | "skillTitle" | "skillDescription",
     value: string,
   ) {
-    updateActiveCard(field, value);
+    const maxLength =
+      field === "name"
+        ? CARD_LIMITS.nameMaxLength
+        : field === "skillTitle"
+          ? CARD_LIMITS.skillTitleMaxLength
+          : CARD_LIMITS.skillDescriptionMaxLength;
+
+    const normalized =
+      field === "skillDescription" ? value : value.replace(/[\r\n]+/g, " ");
+
+    updateActiveCard(field, normalized.trim().slice(0, maxLength));
+  }
+
+  function handleUpdateCardStat(field: "atk" | "hp" | "cost", value: number) {
+    const max =
+      field === "atk"
+        ? CARD_LIMITS.maxAtk
+        : field === "hp"
+          ? CARD_LIMITS.maxHp
+          : CARD_LIMITS.maxCost;
+
+    const safeValue = Number.isFinite(value)
+      ? Math.max(0, Math.min(max, Math.round(value)))
+      : 0;
+
+    updateActiveCard(field, safeValue);
+  }
+
+  function handleUpdateRarity(nextRarity: RarityType) {
+    if (card.rarity === nextRarity) return;
+
+    if (!isRarityAvailable(nextRarity, deck, card.id)) {
+      showToast(
+        `Maksimal ${RARITY_LIMITS[nextRarity]} kartu ${nextRarity} per deck`,
+      );
+      return;
+    }
+
+    updateActiveCard("rarity", nextRarity);
+  }
+
+  function handleUpdateRole(nextRole: CardRole) {
+    updateActiveCard("role", nextRole);
   }
 
   return (
@@ -720,6 +782,8 @@ export default function EditorPage() {
       {openSheet === "details" && (
         <CardEditSheet
           card={card}
+          deck={deck}
+          templateKey={templateKey}
           editState={editState}
           onClose={() => setOpenSheet(null)}
           onUpdateStyle={(patch) =>
@@ -728,6 +792,9 @@ export default function EditorPage() {
               ...patch,
             })
           }
+          onUpdateCardStat={handleUpdateCardStat}
+          onUpdateRarity={handleUpdateRarity}
+          onUpdateRole={handleUpdateRole}
           onUndo={handleUndo}
           onRedo={handleRedo}
           canUndo={past.length > 0}

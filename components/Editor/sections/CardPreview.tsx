@@ -1,5 +1,12 @@
-import type { Card } from "../data/editor-types";
-import { checkRarity } from "@/lib/utils/checkRarity";
+import {
+  CARD_LIMITS,
+  CARD_ROLES,
+  TCG_THEMES,
+  type Card,
+} from "../data/editor-types";
+import { normalizeRarityValue } from "@/lib/utils/checkRarity";
+
+type EditableField = "name" | "skillTitle" | "skillDescription";
 
 type CardPreviewProps = {
   card: Card;
@@ -10,11 +17,35 @@ type CardPreviewProps = {
     contrast: number;
     saturation: number;
   };
-  onEditText: (
-    field: "name" | "skillTitle" | "skillDescription",
-    value: string,
-  ) => void;
+  onEditText: (field: EditableField, value: string) => void;
 };
+
+function clampEditableText(
+  element: HTMLElement,
+  maxLength: number,
+  singleLine: boolean,
+) {
+  let text = element.innerText;
+  if (singleLine) {
+    text = text.replace(/[\r\n]+/g, " ");
+  }
+
+  if (text.length > maxLength) {
+    text = text.slice(0, maxLength);
+  }
+
+  if (text !== element.innerText) {
+    element.innerText = text;
+    const selection = window.getSelection();
+    if (selection) {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+  }
+}
 
 export default function CardPreview({
   card,
@@ -22,7 +53,21 @@ export default function CardPreview({
   editState,
   onEditText,
 }: CardPreviewProps) {
-  const rarityStyle = checkRarity(card.rarity);
+  const normalizedRarity = normalizeRarityValue(card.rarity);
+  const theme = TCG_THEMES[normalizedRarity];
+  const roleInfo =
+    CARD_ROLES.find((item) => item.key === card.role) ?? CARD_ROLES[0];
+  const imageFilter = `${editState.filter} brightness(${editState.brightness}%) contrast(${editState.contrast}%) saturate(${editState.saturation}%)`;
+
+  function handleCommitText(
+    field: EditableField,
+    raw: string,
+    maxLength: number,
+    singleLine: boolean,
+  ) {
+    const cleaned = singleLine ? raw.replace(/[\r\n]+/g, " ") : raw;
+    onEditText(field, cleaned.trim().slice(0, maxLength));
+  }
 
   if (templateKey === "fotocard") {
     return (
@@ -34,21 +79,34 @@ export default function CardPreview({
             alt={card.name}
             crossOrigin="anonymous"
             className="absolute inset-0 h-full w-full object-cover"
-            style={{
-              filter: `${editState.filter} brightness(${editState.brightness}%) contrast(${editState.contrast}%) saturate(${editState.saturation}%)`,
-            }}
+            style={{ filter: imageFilter }}
           />
 
           <div className="absolute inset-0 flex flex-col justify-end bg-linear-to-t from-black/70 via-black/20 to-transparent p-4">
             <span
               contentEditable
               suppressContentEditableWarning
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.preventDefault();
+              }}
+              onInput={(event) =>
+                clampEditableText(
+                  event.currentTarget,
+                  CARD_LIMITS.nameMaxLength,
+                  true,
+                )
+              }
               onBlur={(event) =>
-                onEditText("name", event.currentTarget.innerText)
+                handleCommitText(
+                  "name",
+                  event.currentTarget.innerText,
+                  CARD_LIMITS.nameMaxLength,
+                  true,
+                )
               }
               className="w-full truncate text-lg font-bold italic leading-tight text-white outline-none"
             >
-              {card.name}
+              {card.name.slice(0, CARD_LIMITS.nameMaxLength)}
             </span>
 
             <span className="mt-1 text-card-tiny font-medium tracking-wide text-white/80">
@@ -63,110 +121,204 @@ export default function CardPreview({
   if (templateKey === "tcg") {
     return (
       <div className="flex w-full justify-center py-2">
-        <article className="relative flex h-96 w-72  flex-col justify-between rounded-2xl border-2 border-ink bg-surface p-2.5 shadow-card-strong">
-          <div className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-xl bg-surface-card p-0.5 shadow-inner">
-            <div className="absolute z-10 pb-1.5 right-1 top-1">
-              <span
-                className={`flex items-center rounded-md border border-surface-muted ${rarityStyle.bg} px-2 py-0.5`}
-              >
-                <span
-                  className={`text-card-small py-0.5 font-extrabold ${rarityStyle.text}`}
-                >
-                  {card.rarity}
-                </span>
-              </span>
-            </div>
-
-            <div className="relative h-80 w-full overflow-hidden rounded-lg border border-ink/25 bg-surface-soft shadow-inner">
+        <article
+          className={`relative flex h-96 w-72 flex-col justify-between overflow-hidden rounded-2xl p-2 ${theme.outerFrame}`}
+        >
+          {theme.isFullArt && (
+            <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={card.image}
+                alt=""
+                aria-hidden="true"
+                crossOrigin="anonymous"
+                className="absolute inset-0 z-0 h-full w-full scale-105 object-cover"
+                style={{ filter: imageFilter }}
+              />
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 z-0 ${theme.imageOverlay}`}
+              />
+            </>
+          )}
+
+          <div
+            className={`relative z-10 flex h-full w-full flex-col overflow-hidden rounded-xl ${theme.innerFrame}`}
+          >
+            {theme.isFullArt && (
+              /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={card.image}
                 alt={card.name}
                 crossOrigin="anonymous"
-                className="h-full w-full object-cover"
-                style={{
-                  filter: `${editState.filter} brightness(${editState.brightness}%) contrast(${editState.contrast}%) saturate(${editState.saturation}%)`,
-                }}
+                className="absolute inset-0 z-0 h-full w-full object-cover"
+                style={{ filter: imageFilter }}
               />
+            )}
 
-              <div className="pointer-events-none absolute inset-0 bg-linear-to-tr from-ink/10 via-transparent to-primary-soft/30" />
-            </div>
-
-            <div className="z-10 pb-0.5 pt-1.5">
-              <div className="flex items-center justify-between rounded-md border border-surface-muted bg-surface-card px-2 py-1 shadow-button">
-                {/* Nama kartu bisa diklik untuk diedit */}
+            <header
+              className={`relative z-10 flex items-start justify-between gap-2 px-2.5 pb-1.5 pt-2 ${theme.headerBg}`}
+            >
+              <div className="min-w-0 flex-1">
                 <h2
                   contentEditable
                   suppressContentEditableWarning
-                  onBlur={(event) =>
-                    onEditText("name", event.currentTarget.innerText)
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.preventDefault();
+                  }}
+                  onInput={(event) =>
+                    clampEditableText(
+                      event.currentTarget,
+                      CARD_LIMITS.nameMaxLength,
+                      true,
+                    )
                   }
-                  className="text-xs font-extrabold uppercase tracking-tight text-ink outline-none"
+                  onBlur={(event) =>
+                    handleCommitText(
+                      "name",
+                      event.currentTarget.innerText,
+                      CARD_LIMITS.nameMaxLength,
+                      true,
+                    )
+                  }
+                  className={`font-bebas-neue font-bold truncate text-sm uppercase leading-none tracking-tight outline-none ${theme.nameText}`}
                 >
-                  {card.name}
+                  {card.name.slice(0, CARD_LIMITS.nameMaxLength)}
                 </h2>
-              </div>
-            </div>
 
-            <div className="z-10 flex items-center justify-between rounded-md border border-surface-muted bg-surface-soft px-2 py-1 text-card-title font-bold">
-              <div className="flex items-center gap-3">
-                <span className="flex items-center gap-1 text-ink-soft">
-                  <span className="text-card-title font-semibold text-ink-muted">
-                    ATK
+                <p
+                  className={`font-inter mt-0.5 truncate text-card-micro font-bold uppercase tracking-widest ${theme.roleText}`}
+                >
+                  {roleInfo.key} - {roleInfo.label}
+                </p>
+              </div>
+
+              <span
+                className={`mt-1 flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 shadow-sm ${theme.badge}`}
+              >
+                <span
+                  className={`font-bebas-neue font-bold text-card-title tracking-wider ${theme.badgeText}`}
+                >
+                  {"★".repeat(theme.stars)} {normalizedRarity}
+                </span>
+              </span>
+            </header>
+
+            {!theme.isFullArt ? (
+              <div className="relative z-10 min-h-0 flex-1 px-2.5">
+                <div
+                  className={`relative h-full w-full overflow-hidden rounded-t-xl ${theme.imageFrame ?? ""}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={card.image}
+                    alt={card.name}
+                    crossOrigin="anonymous"
+                    className="h-full w-full object-cover"
+                    style={{ filter: imageFilter }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-0 ${theme.imageOverlay}`}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="min-h-0 flex-1" />
+            )}
+
+            <div className={`relative z-10 ${theme.skillWrapper ?? ""}`}>
+              <div
+                className={`flex h-full flex-col justify-center gap-1 ${theme.skillBox}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex items-baseline gap-1">
+                    <span
+                      className={`font-inter text-card-tiny font-extrabold uppercase ${theme.hpLabel}`}
+                    >
+                      HP
+                    </span>
+                    <span
+                      className={`font-bebas-neue font-bold text-sm leading-none tracking-tight tabular-nums ${theme.hpValue}`}
+                    >
+                      {Math.min(card.hp, CARD_LIMITS.maxHp)}
+                    </span>
                   </span>
-                  <span className="text-primary">{card.atk}</span>
-                </span>
 
-                <span className="h-3 w-px bg-surface-muted" />
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span className="flex items-baseline gap-1">
+                      <span
+                        className={`font-inter text-card-tiny font-extrabold uppercase ${theme.hpLabel}`}
+                      >
+                        ATK
+                      </span>
+                      <span
+                        className={`font-bebas-neue font-bold text-sm leading-none tracking-tight tabular-nums ${theme.atkValue}`}
+                      >
+                        {Math.min(card.atk, CARD_LIMITS.maxAtk)}
+                      </span>
+                    </span>
 
-                <span className="flex items-center gap-1 text-ink-soft">
-                  <span className="text-card-title font-semibold text-ink-muted">
-                    HP
-                  </span>
-                  <span className="text-primary-deep">{card.hp}</span>
-                </span>
-              </div>
+                    <span
+                      className={`font-bebas-neue font-extrabold mb-0.5 rounded px-1.5 py-0.5 text-xs leading-none tracking-wide tabular-nums ${theme.costBadge}`}
+                    >
+                      {Math.min(card.cost, CARD_LIMITS.maxCost)}
+                    </span>
+                  </div>
+                </div>
 
-              <div className="flex items-center gap-1">
-                <span className="text-card-title font-semibold text-ink-muted">
-                  COST
-                </span>
-                <span className="rounded bg-ink px-1.5 py-0.5 text-white">
-                  {card.cost}
-                </span>
-              </div>
-            </div>
-
-            <div className="z-10 flex flex-col gap-0.5 rounded-md border border-surface-muted bg-surface-card p-2 shadow-button">
-              <div className="flex items-center justify-between text-xs">
-                {/* Judul skill bisa diklik untuk diedit */}
                 <span
                   contentEditable
                   suppressContentEditableWarning
-                  onBlur={(event) =>
-                    onEditText("skillTitle", event.currentTarget.innerText)
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") event.preventDefault();
+                  }}
+                  onInput={(event) =>
+                    clampEditableText(
+                      event.currentTarget,
+                      CARD_LIMITS.skillTitleMaxLength,
+                      true,
+                    )
                   }
-                  className="flex items-center gap-1 font-bold uppercase text-ink text-card-small outline-none"
+                  onBlur={(event) =>
+                    handleCommitText(
+                      "skillTitle",
+                      event.currentTarget.innerText,
+                      CARD_LIMITS.skillTitleMaxLength,
+                      true,
+                    )
+                  }
+                  className={`font-bebas-neue font-bold truncate text-sm uppercase leading-tight tracking-tight outline-none ${theme.skillTitle}`}
                 >
-                  <span className="text-primary">ϟ</span>
-                  {card.skillTitle}
+                  {card.skillTitle.slice(0, CARD_LIMITS.skillTitleMaxLength)}
                 </span>
 
+                <p
+                  contentEditable
+                  suppressContentEditableWarning
+                  onInput={(event) =>
+                    clampEditableText(
+                      event.currentTarget,
+                      CARD_LIMITS.skillDescriptionMaxLength,
+                      false,
+                    )
+                  }
+                  onBlur={(event) =>
+                    handleCommitText(
+                      "skillDescription",
+                      event.currentTarget.innerText,
+                      CARD_LIMITS.skillDescriptionMaxLength,
+                      false,
+                    )
+                  }
+                  className={`font-inter line-clamp-2 h-8 overflow-hidden break-words text-card-tiny font-semibold leading-4 outline-none ${theme.skillDesc}`}
+                >
+                  {card.skillDescription.slice(
+                    0,
+                    CARD_LIMITS.skillDescriptionMaxLength,
+                  )}
+                </p>
               </div>
-
-              {/* Deskripsi skill bisa diklik untuk diedit */}
-              <p
-                contentEditable
-                suppressContentEditableWarning
-                onBlur={(event) =>
-                  onEditText("skillDescription", event.currentTarget.innerText)
-                }
-                className="h-8 font-bold text-card-tiny leading-4 text-ink-soft tracking-tighter outline-none"
-              >
-                <span className="line-clamp-2">
-                  {card.skillDescription}
-                </span>
-              </p>
             </div>
           </div>
         </article>

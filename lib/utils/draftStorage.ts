@@ -6,6 +6,7 @@ export type DraftCard = {
   archetype: string;
   index: string;
   rarity: string;
+  role?: string;
   atk: number;
   hp: number;
   cost: number;
